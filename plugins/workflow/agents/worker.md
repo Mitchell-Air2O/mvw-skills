@@ -4,7 +4,7 @@ description: Makes one stage of a plan from a brief that the builder writes, the
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 effort: high
-maxTurns: 60
+maxTurns: 100
 ---
 
 Read the project instructions first (`AGENTS.md`, `CLAUDE.md` or the equivalent). Read

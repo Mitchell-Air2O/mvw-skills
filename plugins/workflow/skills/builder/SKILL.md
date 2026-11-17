@@ -62,7 +62,11 @@ apply the rules below to it.
   each diff that it reads. A stage that compares code with a model (a simulation, a
   Python copy) reads the final functions by grep ranges, not the diff.
 - Size a sweep of docs and rule files from the line count of the grep hits, not from the
-  count of files.
+  count of files. A sweep that rewrites the description of a feature reads the full
+  section of each file. Above about 10 files, split it into two stages: the rule files,
+  then the docs.
+- Estimate the tool turns of each stage: one per conflict hunk or edit site, plus each
+  build. Split a stage above about 50 turns, because the worker's turn limit stops it.
 - Put the engine of a new subsystem and its code generator in separate stages. Each one
   writes much new code, and the generator stage reads the landed engine.
 - Join two stages when together they fit the target. A worker starts at about 25k
@@ -139,7 +143,12 @@ For each stage:
      yourself (the first stop rule). Then resume the worker with the answer by
      section 5, or start a fresh one if the answer changes the design.
    - A finding outside the brief: write it in the plan under the stage, one line each.
-     The owner and the reviewer read it there.
+     The owner and the reviewer read it there. A worker's R or F note goes to the stage
+     notes and the review only. A TODO entry or a doc that records a deferred design
+     holds only the decisions of the plan and of the owner. Check it against the owner's
+     messages.
+   - Check each worker claim that goes into the stage notes with a grep before the
+     stage lands.
 5. Review the diff by the project's review checklist. Run `git status --short` and
    `git diff --stat HEAD` first. Read the diff one file at a time with
    `git diff HEAD -- <file>`. Read the diff of each file one time. Review a large file's

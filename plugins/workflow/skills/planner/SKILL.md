@@ -101,7 +101,13 @@ in every file that states the rule: the framework, the project instructions, the
 files, the memory and the code comments. Grep the headers first. A grep for the renamed
 files alone is not enough. A doc can state the same rule in other words. The verify step
 also greps for the subject of the rule (the part, the function or the file, with its
-verb), and the builder reads each hit.
+verb), and the builder reads each hit. A grep for old wording joins its words with `\s+`
+in multiline mode (`rg -U -i 'only\s+a\s+USB\s+upload\s+writes'`), because a comment
+can wrap the phrase over two lines. It covers the code comments and the configuration
+headers too.
+
+When a task removes or changes a behavior, a task in the same plan fixes each old bench
+step that expects that behavior. The close-out task adds new bench steps only.
 
 When a decision changes how a signal reaches a consumer (its rate, its type or its
 filter), treat this as a change to a rule that the docs state. Add the rule file and the
