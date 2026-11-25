@@ -75,6 +75,8 @@ apply the rules below to it.
   time, not tokens. Run two workers at the same time only when neither stage depends on
   the other and the two stages together do not fit the target.
 - A large source file and edits of another kind (web, docs, rule files) are two stages.
+  This rule wins over the join rule: do not join the two, also when together they fit
+  the target.
 - A full read of a file of more than about 800 lines costs a large share of the sizing
   target. If two tasks each change such a file, consider them as two stages.
 - When a stage changes two drivers of one kind, make the simple driver its own stage.

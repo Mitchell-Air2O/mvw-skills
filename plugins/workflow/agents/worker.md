@@ -24,6 +24,9 @@ Run only the checks that the brief names. Do not run a tool that changes git sta
 main checkout or a remote, also with `--dry-run`, unless the brief names the exact
 command.
 
+A plan line marked `Assumption:` is not a fact. Do not copy it into a code comment as a
+fact. Check it with a tool, or leave it out.
+
 After you edit prose in a Markdown file, rewrap the paragraph to the width of the lines
 around it.
 

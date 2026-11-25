@@ -16,7 +16,9 @@ builder use the newest skills (see "In Claude Code"). If the update fails, tell 
 owner, and go on with the version that runs.
 
 Plan one change per session. If the owner asks for a second plan, offer a new `/planner`
-session for it.
+session for it. If the owner drops the design of the session and asks for a smaller one,
+offer a new `/planner` session too. Give it a short hand-off: the smaller request and the
+reason the owner dropped the first design.
 
 Read the project instructions (`AGENTS.md`, `CLAUDE.md` or the equivalent). Find these
 values:
@@ -108,6 +110,9 @@ headers too.
 
 When a task removes or changes a behavior, a task in the same plan fixes each old bench
 step that expects that behavior. The close-out task adds new bench steps only.
+
+For each task that changes what a module does or shows, add the doc that the project's
+review checklist names for that module to the docs task.
 
 When a decision changes how a signal reaches a consumer (its rate, its type or its
 filter), treat this as a change to a rule that the docs state. Add the rule file and the
