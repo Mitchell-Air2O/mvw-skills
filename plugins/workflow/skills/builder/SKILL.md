@@ -199,10 +199,13 @@ Set both on each worker call. Never leave the effort to the default.
 
 | The stage | Model | Effort |
 |---|---|---|
-| The brief names every edit, or the stage is mostly text edits with at most a one-line logic change, or it rewrites one file and its estimate is under about 80k tokens. No decision is left. | Sonnet | medium |
-| Several files, a new helper, or build errors to work through (the default) | Sonnet | high |
-| Judgment that the brief cannot settle (concurrency, numerics, a subtle invariant), or a Sonnet run failed on the stage | Opus | high |
-| Opus at high effort failed on the same stage | Opus | xhigh |
+| The brief names every edit, or the stage is mostly text edits with at most a one-line logic change, or it rewrites one file and its estimate is under about 80k tokens. No decision is left. | Sonnet | low |
+| Several files, a new helper, or build errors to work through (the default) | Sonnet | medium |
+| Judgment that the brief cannot settle (concurrency, numerics, a subtle invariant), or a Sonnet run failed on the stage | Opus | medium |
+| Opus at medium effort failed on the same stage | Opus | high |
+
+Most stages run at medium effort or lower, because the plan already names the work of
+each task. Use high effort only after a failed run at medium.
 
 Pick the row of each stage when you group the tasks (section 2). A failed run moves the
 stage one row down.
