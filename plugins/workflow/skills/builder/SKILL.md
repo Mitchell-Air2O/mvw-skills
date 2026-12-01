@@ -61,6 +61,9 @@ apply the rules below to it.
 - Size a stage by the lines that it reads and rewrites, not by its count of tasks. Count
   each diff that it reads. A stage that compares code with a model (a simulation, a
   Python copy) reads the final functions by grep ranges, not the diff.
+- Count the full size of each file that the worker must read or edit as a whole, such as
+  a simulation that transcribes the code. A stage that transcribes more than two tasks
+  into one large file gets one worker per group of tasks.
 - Size a sweep of docs and rule files from the line count of the grep hits, not from the
   count of files. A sweep that rewrites the description of a feature reads the full
   section of each file. Above about 10 files, split it into two stages: the rule files,
@@ -142,8 +145,10 @@ For each stage:
    Wait for the notification.
 4. Read the worker's report. The owner talks only to you, never to a worker.
    - A question: answer it from the plan if the plan settles it. If not, ask the owner
-     yourself (the first stop rule). Then resume the worker with the answer by
-     section 5, or start a fresh one if the answer changes the design.
+     yourself (the first stop rule). Copy the worker's question word for word into your
+     next reply, with its options and the recommended option. Do not wait for the owner
+     to ask for it. Then resume the worker with the answer by section 5, or start a
+     fresh one if the answer changes the design.
    - A finding outside the brief: write it in the plan under the stage, one line each.
      The owner and the reviewer read it there. A worker's R or F note goes to the stage
      notes and the review only. A TODO entry or a doc that records a deferred design
@@ -163,7 +168,9 @@ For each stage:
    files, check with a grep for the old term and the new term, not with the full diff.
 6. Fix a small defect yourself, or resume the worker by section 5. Build again. Check
    the project's size rule yourself. Report to the owner only a breach of it.
-7. Commit by the project's commit rule. Make one commit per stage, and one per part of a
+7. Run each Verify command of the stage's tasks. Paste its output into the stage notes.
+   A check that must print nothing and prints a line blocks the commit.
+   Commit by the project's commit rule. Make one commit per stage, and one per part of a
    joined stage that the project's commit rule keeps apart. The body lists the tasks of
    the commit.
 8. Mark the stage done in the plan with the date, the commit and the worker's token

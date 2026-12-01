@@ -168,7 +168,9 @@ The plan has these parts, in this order:
    line. Give a value of 0 its own case. When a decision changes the value that a function
    returns, grep the callers of that function and name each caller in the `Checked:`
    line. A caller that feeds a second actuator, guard or module is a consumer that the
-   decision must cover.
+   decision must cover. When a decision adds a term to a value that another function
+   reads (a return value, a member, a state field), name each reader in the `Checked:`
+   line, and say what the new term does to each reader.
 5. `## Rejected alternatives`: each alternative and the reason.
 6. `## Sessions`: a line `Sessions:` with your session ID and your role.
 7. `## Tasks`: each task, numbered, with the items of section 3. The builder adds a
