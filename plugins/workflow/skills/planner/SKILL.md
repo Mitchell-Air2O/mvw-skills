@@ -135,6 +135,15 @@ in it. A claim with no case lets the script pass while the code contradicts the 
 When the grill finds a hardware fact or a test result that a later session needs, add a
 task that saves it by the project's memory rules.
 
+When a task deletes an item from an open-work file, it names the line and the first words
+of the item, checked with a tool.
+
+When a task renames a term in a record file (a file of past decisions or results), it keeps
+the old name where the sentence depends on the old value.
+
+When the owner asks for a smaller file, the plan sets a target line count, and the verify
+step runs `wc -l` on the file.
+
 ## 4. Pick the name
 
 Pick the branch name by the project's naming rule. The sessions of the plan use the same
@@ -170,14 +179,17 @@ The plan has these parts, in this order:
    line. A caller that feeds a second actuator, guard or module is a consumer that the
    decision must cover. When a decision adds a term to a value that another function
    reads (a return value, a member, a state field), name each reader in the `Checked:`
-   line, and say what the new term does to each reader.
+   line, and say what the new term does to each reader. A decision that states a derived
+   number (a fraction, a time, a count from other values) states how it was computed. Check
+   it against the definitions in the other decisions.
 5. `## Rejected alternatives`: each alternative and the reason.
 6. `## Sessions`: a line `Sessions:` with your session ID and your role.
 7. `## Tasks`: each task, numbered, with the items of section 3. The builder adds a
    `## Stages` section before its first worker.
 
 Put each logic flow of the plan into the plan file as a Mermaid flowchart. Draw no
-diagram in the chat unless the owner asks for one. A flow in a chat reply is a plain-text
+diagram in the chat unless the owner asks for one: load no diagram widget guide and draw no
+widget, also where the client offers a widget tool. A flow in a chat reply is a plain-text
 diagram.
 
 List the open decisions first, in one block, and stop. The owner answers them. Then

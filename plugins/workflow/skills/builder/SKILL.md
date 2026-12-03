@@ -86,10 +86,12 @@ apply the rules below to it.
   The next stage copies its pattern to the hard driver.
 - Count each rule file and doc that a stage reads or updates in its size. Count also each
   rule file that loads when the worker reads a file, by the `paths:` of that rule file. A
-  read of a rule file can load other rule files. When a stage that changes behavior also
-  updates more than about three rule files or docs, or changes code in more than two
-  languages, put the doc updates in a following stage at row 1 of the table. That stage
-  reads the landed diff.
+  read of a rule file can load other rule files. When the project instructions name a tool
+  that prints the token cost of a read, size each stage from its totals. Put the rewrite of
+  a large rule file in a stage of its own. When a stage that changes behavior also updates
+  more than about three rule files or docs, or changes code in more than two languages, put
+  the doc updates in a following stage at row 1 of the table. That stage reads the landed
+  diff.
 - Make a task yourself only when the edit is a few lines in one file. Send a prose edit
   across several files to a worker at row 1 of the table. The brief names the plan's
   decisions. It does not copy their text. Use row 2 when the prose rewrites a procedure
