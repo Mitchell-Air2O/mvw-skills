@@ -168,6 +168,9 @@ For each stage:
    and line width). Then read the doc one section at a time, with the code line that each
    claim cites. Do not read the whole doc again after that. For a rename across many
    files, check with a grep for the old term and the new term, not with the full diff.
+   When a stage leaves a risk or a gap that has a fix of a few lines inside the plan's
+   scope, write it to the stage notes for the reviewer. Do not let a later stage state it
+   in a rule file or a doc as designed behavior. The owner decides it at the review.
 6. Fix a small defect yourself, or resume the worker by section 5. Build again. Check
    the project's size rule yourself. Report to the owner only a breach of it.
 7. Run each Verify command of the stage's tasks. Paste its output into the stage notes.
