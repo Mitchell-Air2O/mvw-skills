@@ -182,6 +182,8 @@ The plan has these parts, in this order:
    line, and say what the new term does to each reader. A decision that states a derived
    number (a fraction, a time, a count from other values) states how it was computed. Check
    it against the definitions in the other decisions.
+   A decision that states what a build check does cites the rule line that says so. A
+   `Checked:` line gives the output of the tool, not a summary of it.
 5. `## Rejected alternatives`: each alternative and the reason.
 6. `## Sessions`: a line `Sessions:` with your session ID and your role.
 7. `## Tasks`: each task, numbered, with the items of section 3. The builder adds a
