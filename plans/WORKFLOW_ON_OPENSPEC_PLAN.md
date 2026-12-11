@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 10 of 14 done (see `## Stages`).
+Stages 1 to 11 of 14 done (see `## Stages`).
 
-**Next step:** Stage 11 (task 13, install the skills in mvw-skills). The builder follows the builder skill at
+**Next step:** Stage 12 (task 14, the README). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1376,8 +1376,8 @@ because this session has no `workflow:worker` agent type.
 | 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
 | 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `a3c2495`; worker 92k |
 | 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `653bfa5`; worker 111k |
-| 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | done 2026-12-11: `STAGE10`; worker 84k |
-| 11 | 13 | builder | |
+| 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | done 2026-12-11: `b8463b2`; worker 84k |
+| 11 | 13 | builder | done 2026-12-11: `STAGE11` |
 | 12 | 14 | worker: Sonnet, low | |
 | 13 | 15, 16 | builder | |
 | 14 | 17 | builder | |
@@ -1557,3 +1557,23 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
 - Worker findings, for the reviewer: a spec audit has no plan, so its report has no home
   in the builder's section 9; the builder's section 9 rechecks only V# and R# with a tool,
   while the reviewer checks every finding.
+
+### Stage 11 (task 13), results, 2026-12-11
+
+- Deviation from Decision 2 (builder decision, reported to the owner): `gh skill install`
+  takes one `--agent` value in each run (`--agent string` in `gh skill install --help`).
+  The command of Decision 2 with four `--agent` flags wrote only `.agents/skills/` (the
+  last flag, `cursor`) and no `.claude/skills/`. A second run with `--agent claude-code`
+  alone wrote `.claude/skills/<name>/`, byte-equal to `.agents/skills/<name>/` (`diff -r`
+  prints nothing). So a project installs and updates with two commands:
+  `gh skill install Mitchell-Air2O/mvw-skills --all --force --agent claude-code` and the
+  same command with `--agent codex` (Codex, Gemini CLI and Cursor share
+  `.agents/skills/`). The builder changed the requirement of `distribution/skill-install`
+  to "Two commands install and update the skills", its two scenarios and manual checks,
+  and the start-check line of the planner and builder skills. Task 14 writes the two
+  commands into the README.
+- `gh skill install --from-local` rewrites the frontmatter of the installed copy: it adds
+  `metadata: local-path:` and sorts the keys. The `hooks:` key stays.
+- Verify: `ls .claude/skills/builder/SKILL.md .agents/skills/builder/SKILL.md` succeeds;
+  `rg -n "^hooks:" .claude/skills/builder/SKILL.md` prints line 4; `git status --short
+  .agents .claude` lists no mvw skill.

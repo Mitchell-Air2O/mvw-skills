@@ -25,23 +25,24 @@ plugin: no `.claude-plugin/` folder, no `plugins/` folder and no sync script.
 - **WHEN** a person looks for `.claude-plugin/` and `plugins/`
 - **THEN** neither one exists
 
-### Requirement: One command installs and updates the skills
+### Requirement: Two commands install and update the skills
 
-A project SHALL install the skills, and update them, with one command at its root:
-`gh skill install Mitchell-Air2O/mvw-skills --all --force --agent claude-code --agent codex
---agent gemini-cli --agent cursor`. The command SHALL take the newest release tag. It SHALL
-write each skill to `.agents/skills/<name>/` and to `.claude/skills/<name>/`. The copies
-SHALL have the same bytes. The project SHALL commit the result.
+A project SHALL install and update the skills with two commands at its root, one for each
+folder, because `gh skill install` takes one `--agent` value in each run:
+`gh skill install Mitchell-Air2O/mvw-skills --all --force --agent claude-code` writes
+`.claude/skills/`, and the same command with `--agent codex` writes `.agents/skills/`,
+which Codex, Gemini CLI and Cursor share. Both SHALL take the newest release tag. The
+copies SHALL have the same bytes. The project SHALL commit the result.
 
 #### Scenario: Install writes both skill folders
 
-- **WHEN** a project runs the install command
+- **WHEN** a project runs the two install commands
 - **THEN** each skill is in `.agents/skills/<name>/` and in `.claude/skills/<name>/`
 - **AND** the two copies of a file have the same bytes
 
 #### Scenario: Update takes the newest release
 
-- **WHEN** a project runs the install command after a new release
+- **WHEN** a project runs the two install commands after a new release
 - **THEN** the installed skills match the newest release tag
 
 ### Requirement: Each merged plan of mvw-skills ends with a release

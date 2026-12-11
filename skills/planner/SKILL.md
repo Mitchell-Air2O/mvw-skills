@@ -17,7 +17,7 @@ project root. Run the installed copy.
 ## 1. Start check
 
 1. Run `gh skill update --dry-run`. If a newer release exists, tell the owner and go on.
-   The owner runs the install command and commits.
+   The owner runs the two install commands of the README and commits.
 2. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
    `gh --version` and `python3 --version`.
    - If a tool is missing, stop the session. Give the owner the install step from the

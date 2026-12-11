@@ -256,10 +256,10 @@ spec: distribution/skill-install / Repository holds no plugin files
 Check: Look for `.claude-plugin/` and `plugins/` in the repository. Neither one exists.
 
 spec: distribution/skill-install / Install writes both skill folders
-Check: Run the install command in a project. Each skill is in `.agents/skills/<name>/` and in `.claude/skills/<name>/`, and the two copies of a file have the same bytes.
+Check: Run the two install commands in a project. Each skill is in `.agents/skills/<name>/` and in `.claude/skills/<name>/`, and the two copies of a file have the same bytes.
 
 spec: distribution/skill-install / Update takes the newest release
-Check: After a new release, run the install command in a project. The installed skills match the newest release tag.
+Check: After a new release, run the two install commands in a project. The installed skills match the newest release tag.
 
 spec: distribution/skill-install / Merged plan has a release tag
 Check: Let the builder merge the last branch of a plan into `main`. The builder pushes `main` and creates a release tag with release notes.
