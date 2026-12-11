@@ -2,9 +2,10 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 11 of 14 done (see `## Stages`).
+Stages 1 to 12 of 14 done (see `## Stages`).
 
-**Next step:** Stage 12 (task 14, the README). The builder follows the builder skill at
+**Next step:** Stage 13 (task 15, the files outside the repository; task 16 is
+done). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1377,8 +1378,8 @@ because this session has no `workflow:worker` agent type.
 | 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `a3c2495`; worker 92k |
 | 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `653bfa5`; worker 111k |
 | 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | done 2026-12-11: `b8463b2`; worker 84k |
-| 11 | 13 | builder | done 2026-12-11: `STAGE11` |
-| 12 | 14 | worker: Sonnet, low | |
+| 11 | 13 | builder | done 2026-12-11: `e0b2bde` |
+| 12 | 14 | worker: Sonnet, low | done 2026-12-11: `STAGE12`; worker 65k |
 | 13 | 15, 16 | builder | |
 | 14 | 17 | builder | |
 
@@ -1577,3 +1578,19 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
 - Verify: `ls .claude/skills/builder/SKILL.md .agents/skills/builder/SKILL.md` succeeds;
   `rg -n "^hooks:" .claude/skills/builder/SKILL.md` prints line 4; `git status --short
   .agents .claude` lists no mvw skill.
+
+### Stage 12 (task 14), results, 2026-12-11
+
+- The worker rewrote `README.md` (115 lines) with the two install commands of the stage 11
+  result, in place of the one command with four `--agent` flags of Decisions 2 and 21.
+  The `## Work on mvw-skills` section names the same two commands with `.` and
+  `--from-local`.
+- Worker decision, accepted by the builder: the README keeps the Credits section, because
+  the grill and the retro still adapt the Matt Pocock skills.
+- Verify: the forbidden-term `rg` prints nothing; each of the six required terms is found
+  (the install command twice); `rg -n -- "--agent claude-code --agent" README.md` prints
+  nothing. The builder checked the claims "12 design principles" (12 principle sections in
+  `skills/design-principles/SKILL.md`) and "the newest release tag" (Decision 2).
+- Worker finding, for the reviewer: Decisions 2, 15 and 21 still show the one-command form
+  with four `--agent` flags. The stage 11 result records the deviation; the decisions stay
+  as approved, because the plan is append-only.
