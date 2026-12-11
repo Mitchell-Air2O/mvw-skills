@@ -22,6 +22,12 @@ group, the build entries, the Specs: line, the Scenarios: fields and the
 Manual checks: line.
 Checks on an open change: tasks.md, the delta specs, skip_specs, and
 "openspec validate <name> --strict" in the checkout that holds the change.
+A scenario name of an open change fails when it repeats in the deltas of the
+same change, in the deltas of another open change of the plan, or in
+openspec/specs/ of the checkout that holds the change. A scenario of a
+requirement that the change modifies or removes does not count in
+openspec/specs/. Two changes that hold the same requirement share its
+scenarios, so that case gives a "note:" line and no failure.
 Checks on evidence: a Checked: block in the plan or in a design.md names a
 command (grep, git, pio, python, python3, rg, openspec, cmp, ls, gh or pytest)
 or a file and line.
@@ -307,6 +313,63 @@ def parse_deltas(folder):
     return result
 
 
+def read_main_specs(root):
+    """Return a list of (capability, requirement, scenario) of root/openspec/specs."""
+    result = []
+    specs = root / "openspec" / "specs"
+    for path in sorted(specs.rglob("spec.md")) if specs.is_dir() else []:
+        capability = path.parent.relative_to(specs).as_posix()
+        requirement = None
+        for line in read_lines(path):
+            match = REQUIREMENT_RE.match(line)
+            if match:
+                requirement = match.group(1)
+            scenario = SCENARIO_RE.match(line)
+            if scenario and requirement:
+                result.append((capability, requirement, scenario.group(1)))
+    return result
+
+
+def check_scenario_names(name, deltas, others, root, fails):
+    """Fail each scenario name of a change that repeats in the repository.
+
+    others is a list of (change name, deltas) of the other open changes.
+    """
+    seen = set()
+    for capability, _, _, scenarios in deltas:
+        for scenario in scenarios:
+            if scenario in seen:
+                fails.append(
+                    f'change `{name}`: scenario "{scenario}" repeats in the deltas '
+                    f"of this change (`{capability}`)"
+                )
+            seen.add(scenario)
+    # Two changes that hold the same requirement share its scenarios. The
+    # "note:" line of main() covers that case.
+    held = {(capability, requirement) for capability, _, requirement, _ in deltas}
+    for other, other_deltas in others:
+        for capability, _, requirement, scenarios in other_deltas:
+            if (capability, requirement) in held:
+                continue
+            for scenario in scenarios:
+                if scenario in seen:
+                    fails.append(
+                        f'change `{name}`: scenario "{scenario}" repeats in the '
+                        f"deltas of change `{other}` (`{capability}`)"
+                    )
+    changed = {
+        (capability, requirement)
+        for capability, op, requirement, _ in deltas
+        if op in ("MODIFIED", "REMOVED")
+    }
+    for capability, requirement, scenario in read_main_specs(root):
+        if scenario in seen and (capability, requirement) not in changed:
+            fails.append(
+                f'change `{name}`: scenario "{scenario}" repeats in '
+                f"openspec/specs/{capability}/spec.md"
+            )
+
+
 def parse_specs_line(text):
     """Return the set of (capability, op, requirement) of a Specs: line."""
     items = set()
@@ -319,7 +382,7 @@ def parse_specs_line(text):
     return items
 
 
-def check_open_change(name, folder, root, build, fails):
+def check_open_change(name, folder, root, build, others, fails):
     """Run the checks of an open change. Return its deltas."""
     if (folder / ".openspec.yaml").is_file():
         yaml_text = (folder / ".openspec.yaml").read_text(encoding="utf-8")
@@ -346,15 +409,8 @@ def check_open_change(name, folder, root, build, fails):
             fails.append(f"change `{name}`: openspec validate --strict fails: {reason}")
 
     deltas = parse_deltas(folder)
-    # A scenario name is unique within one capability of one change.
-    seen = set()
-    for capability, _, _, scenarios in deltas:
-        for scenario in scenarios:
-            if (capability, scenario) in seen:
-                fails.append(
-                    f'change `{name}`: scenario "{scenario}" repeats in `{capability}`'
-                )
-            seen.add((capability, scenario))
+    # A scenario name is unique in the repository, because a tag names it.
+    check_scenario_names(name, deltas, others, root, fails)
     held = {scenario for _, _, _, scenarios in deltas for scenario in scenarios}
 
     # The Specs: line names each requirement of the deltas, and no other.
@@ -470,12 +526,15 @@ def main():
     build = parse_build(plan_sections.get("Build", []))
     check_evidence(args.plan_path, lines, fails)
 
+    open_changes = [
+        (name, found) for name, found, _ in changes if found and found[0] == "open"
+    ]
+    parsed = {name: parse_deltas(found[1]) for name, found in open_changes}
     requirements = {}
-    for name, found, _ in changes:
-        if found is None or found[0] != "open":
-            continue
+    for name, found in open_changes:
         _, folder, root = found
-        deltas = check_open_change(name, folder, root, build.get(name), fails)
+        others = [(n, parsed[n]) for n in parsed if n != name]
+        deltas = check_open_change(name, folder, root, build.get(name), others, fails)
         for capability, _, requirement, _ in deltas:
             requirements.setdefault((capability, requirement), set()).add(name)
         design = folder / "design.md"

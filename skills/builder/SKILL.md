@@ -7,13 +7,13 @@ hooks:
     - matcher: "Bash|PowerShell"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.agents/skills/builder/scripts/stash_guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/skills/builder/scripts/stash_guard.py"
           timeout: 10
   PostToolUse:
     - matcher: "Agent"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.agents/skills/builder/scripts/context_report.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/skills/builder/scripts/context_report.py"
           timeout: 10
 ---
 
@@ -34,11 +34,20 @@ the project root. Run the installed copy.
 
 1. Run `gh skill update --dry-run`. If a newer release exists, tell the owner and go on.
    The owner runs the two install commands of the README and commits.
-2. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
+2. Compare the two installed copies of each mvw skill: run
+   `git diff --no-index --quiet .agents/skills/<name> .claude/skills/<name>` for
+   `planner`, `builder`, `reviewer`, `gopher`, `design-principles` and `testing`. If a
+   pair differs (exit 1), stop and tell the owner to run the two install commands of the
+   README. The copies must be the same, because Claude Code runs the `.claude/skills/`
+   copy and the other tools run the `.agents/skills/` copy.
+3. Run `python3 .agents/skills/planner/scripts/agents_block.py`. If it prints "added",
+   "created" or "updated", tell the owner to commit `AGENTS.md`. Show the owner each
+   `WARNING:` line. If it exits 1, stop and report its output.
+4. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
    `gh --version` and `python3 --version`.
    - If a tool is missing, stop. Give the owner the install step from the README.
    - If the OpenSpec version is not 2.3.x, tell the owner and go on.
-3. Find the plan by its file name. Look in the main checkout (the first entry of
+5. Find the plan by its file name. Look in the main checkout (the first entry of
    `git worktree list`) and in each worktree that the list names. Look also on each
    local branch that has no worktree: list the branches with
    `git for-each-ref --format='%(refname:short)' refs/heads`, and check each one with
@@ -47,29 +56,29 @@ the project root. Run the installed copy.
      those branches.
    - If every branch has merged, use the copy on `main`.
    - If the plan is only in the main checkout and not in git, it is a fresh plan. Go to
-     step 4.
-4. Work in one worktree for the whole plan.
+     step 6.
+6. Work in one worktree for the whole plan.
    - A fresh plan: copy it into the worktree, compare the copy with the original byte
      for byte, and delete the original. If the bytes differ, stop and report it. From
-     then on, edit the plan in the worktree and commit it there (Decision 3). The first
-     commit of the plan's first branch adds it (section 2).
+     then on, edit the plan in the worktree and commit it there. The first commit of
+     the plan's first branch adds it (section 2).
    - A plan that is already in git: work on its branch, by section 11 if another
      worktree holds that branch.
    - If your session already has a worktree on another branch, use that worktree. The
      worktree folder name can differ from the branch name.
-5. Read the plan's status block (the top of the file, before the first `## ` heading)
+7. Read the plan's status block (the top of the file, before the first `## ` heading)
    and the section of the active change under `## Build`. Read the rest of the plan
    only when a step needs it. The plan is a history: it grows with each change.
-6. Set your session title to the plan name. Write your session ID and your role in the
+8. Set your session title to the plan name. Write your session ID and your role in the
    `Sessions:` line of `## Sessions`. In a tool that cannot name a session, skip the
    title.
-7. Read the project instructions. Find the build command, the review checklist, the
+9. Read the project instructions. Find the build command, the review checklist, the
    merge procedure, the declined-designs file, the open-work file and the test guide.
    From the test guide, take the test commands and the test paths. Read the `testing`
    skill too: you use it where you record the result of a manual check.
-8. If another session started yours (the planner's card), move your session to top
+10. If another session started yours (the planner's card), move your session to top
    level. The owner then talks to you alone. See "In Claude Code".
-9. Check the tool version for the worker calls. See "In Claude Code".
+11. Check the tool version for the worker calls. See "In Claude Code".
 
 ## 2. Start a change
 
@@ -77,7 +86,7 @@ Do this for each change, in the order of the plan's table.
 
 1. Create the branch with the name of the change. The first change of a merge group
    branches from `main`. A later change of the group branches from the tip of the
-   change before it (Decision 4).
+   change before it.
 2. Move the change folder `openspec/changes/<name>/` from the main checkout into the
    worktree. Copy it, compare it byte for byte, and delete the original.
 3. Run `python3 .agents/skills/planner/scripts/plan_check.py <plan path>` and
@@ -305,9 +314,9 @@ the spec is wrong.
 
 ## 8. The plan is the history
 
-The plan is the full history of the work (Decision 6). Write each result into it when it
-happens: a deviation, an error, a finding, an owner answer, a stage that lands. Then a
-compaction loses no result.
+The plan is the full history of the work. Write each result into it when it happens: a
+deviation, an error, a finding, an owner answer, a stage that lands. Then a compaction
+loses no result.
 
 - Append each entry under its change in `## Build`, in the order of the example in the
   planner skill: `Stages:`, `Stage results:`, `Review N:`, `Tests:`, `Answers:`,
@@ -353,11 +362,10 @@ After the last stage of a change:
 7. Apply the P# picks by the `reviewer` skill.
 8. Archive the change.
    - A V# at CRITICAL blocks the archive. A scenario of an ADDED or MODIFIED requirement
-     with no test and no manual check is a V# at CRITICAL (Decision 31).
+     with no test and no manual check is a V# at CRITICAL.
    - Only the owner can let it pass. Append the owner's dated answer under `Answers:`,
      with the scenario and the reason. Nothing passes without it.
-   - Open manual checks do not block the archive. The merge commit names them
-     (Decision 29).
+   - Open manual checks do not block the archive. The merge commit names them.
    - On the change's branch, run the `openspec-archive-change` workflow and pick "Sync
      now". Then run `openspec validate --specs --strict`. If it fails, report it. If it
      passes, commit.
@@ -365,8 +373,8 @@ After the last stage of a change:
 
 ## 10. Group check and merge
 
-A merge group is a set of changes that merge together so that `main` stays valid
-(Decision 4). When the last change of a group passes its review and its archive:
+A merge group is a set of changes that merge together so that `main` stays valid.
+When the last change of a group passes its review and its archive:
 
 1. Run the group check: the project's build, the full test suite and the group's flow
    test. If the check fails, do not merge. A failure is an error: section 6.
@@ -379,8 +387,7 @@ A merge group is a set of changes that merge together so that `main` stays valid
    - Move the plan to `plans/archive/`. Do every step that the project's plan rules give,
      for example an index of plans or a list of open hardware checks.
 3. Merge the group's branches in order, each by the project's merge procedure. The
-   merge commit names what the branch does, and the open manual checks of the change
-   (Decision 29).
+   merge commit names what the branch does, and the open manual checks of the change.
 4. Record the merge:
    - If the group is not the last, append `Merged:` under each change, with the group and
      the commit. Update the status block. Put both edits in the first commit of the next
@@ -393,15 +400,14 @@ A merge group is a set of changes that merge together so that `main` stays valid
 ## 11. Compaction and a new session
 
 You keep one session for the whole plan. When your context fills, the session compacts.
-You do not hand off to a new builder at a context limit, and not before a fix round
-(Decision 27).
+You do not hand off to a new builder at a context limit, and not before a fix round.
 
 After a compaction, and in a new session on resume, read these before the next stage:
 
 - the plan's status block;
 - the heading map of the plan: `rg -n '^#{2,3} ' <plan>`;
 - the section of the active change;
-- the project values of section 1, step 7;
+- the project values of section 1, step 9;
 - the test guide.
 
 Read another section only when the next step needs it. Do not read the whole plan. You
@@ -409,7 +415,7 @@ need to know how to go on, and only as much of what came before as the next step
 
 A new builder session is still possible: a tool that cannot compact, or the owner
 resumes after the old session ended. Even if the old session is not archived, the new
-session searches for the plan by section 1, step 3, and reads the list above.
+session searches for the plan by section 1, step 5, and reads the list above.
 
 - If the plan's branch is checked out in another worktree with no uncommitted change,
   free the branch there. Run `git switch --detach` in that worktree, as
@@ -441,7 +447,7 @@ and report it.
 - Your session ID is `${CLAUDE_SESSION_ID}`.
 - Set the session title: in the Claude desktop app, `set_session_title` with
   `session_id: "self"`; in the CLI, `/rename`.
-- Top level (section 1, step 8): in the Claude desktop app, the planner's card starts
+- Top level (section 1, step 10): in the Claude desktop app, the planner's card starts
   the builder as a side session of the session that proposed it. Call `detach_session`
   with `session_id: "self"`. The sidebar then shows the builder at top level, and the app
   no longer sends its reports to the session that started it. That session is no longer
@@ -454,6 +460,10 @@ and report it.
   takes it. A session that another session started runs its subagents in the
   background, and the owner accepts that. A background call returns at once. Wait for
   the task notification.
+- Give the `Agent` call of each worker and each test worker the `description` "Stage N:
+  <what the stage does>", for example "Stage 4: write the retry timer". Give no other
+  subagent call (a gopher, the reviewer) a description that starts with "Stage ". The
+  digest of the retro finds the workers by that start.
 - Start a gopher as the "In Claude Code" section of the `gopher` skill says.
 - The two hooks in the frontmatter register when the skill loads, for the rest of the
   conversation. The PreToolUse hook (`stash_guard.py`) refuses a `git stash` that acts on

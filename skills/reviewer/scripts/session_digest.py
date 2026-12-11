@@ -29,12 +29,12 @@ uses the same definition. A worker whose last context is above the
 target is marked "over". The target applies only to workers. The default
 target is 200000 tokens.
 
-The first worker is the first Agent call whose subagent_type ends in
-"worker". The growth per request is the last context minus the context at
-the first worker, divided by the number of requests after the first worker.
-A compaction after the first worker ends the measure at the request before
-it. The growth shows how fast the session fills while it hands work to
-workers.
+A worker is a subagent whose Agent call has a description that starts with
+"Stage ". The first worker is the first such Agent call. The growth per
+request is the last context minus the context at the first worker, divided
+by the number of requests after the first worker. A compaction after the
+first worker ends the measure at the request before it. The growth shows
+how fast the session fills while it hands work to workers.
 """
 
 import argparse
@@ -193,7 +193,7 @@ class Chain:
                 self.tools[block["name"]] += 1
                 tool_input = block.get("input", {})
                 if (block["name"] == "Agent" and self.contexts
-                        and tool_input.get("subagent_type", "").endswith("worker")
+                        and tool_input.get("description", "").startswith("Stage ")
                         and self.first_worker_request is None):
                     self.first_worker_request = len(self.contexts) - 1
                 self.calls[block["id"]] = (block["name"], block.get("input", {}))
@@ -353,7 +353,7 @@ def digest_session(projects_dir, session_id, target):
             last = "-"
             if chain.contexts:
                 last = kilo(chain.contexts[-1])
-                is_worker = meta.get("agentType", "").endswith("worker")
+                is_worker = meta.get("description", "").startswith("Stage ")
                 if is_worker and chain.contexts[-1] > target:
                     last += " over"
             model = chain.models.most_common(1)[0][0] if chain.models else "-"

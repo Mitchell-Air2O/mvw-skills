@@ -82,7 +82,7 @@ also gives the plan path and the section.
 7. Run the coverage check with the test paths of the project's test guide:
    `python3 .agents/skills/testing/scripts/spec_coverage.py --change <name> <test paths>`.
    - A scenario with `NO PROOF` has no test and no manual check. Report a V# at CRITICAL
-     that names the scenario (Decision 31). Only the owner can let it pass.
+     that names the scenario. Only the owner can let it pass.
    - A stray tag names no scenario. Report a V# at WARNING.
 8. Check the code against the design principles (the `design-principles` skill).
    - A break with no reason in `design.md` is a V# against the capability.

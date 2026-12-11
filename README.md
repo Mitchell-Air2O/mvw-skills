@@ -56,16 +56,21 @@ them.
 
    - The first command writes `.claude/skills/`, which Claude Code reads.
    - The second command writes `.agents/skills/`. Codex, Gemini CLI and Cursor share it.
-3. In `AGENTS.md`, fill the values table. Set the test guide, the change folder
-   `openspec/changes/`, and the plans, tracked in `plans/`.
-4. Delete a `CLAUDE.md` that only imports `AGENTS.md`. Claude Code then reads
-   `AGENTS.md`. For Gemini CLI, name `AGENTS.md` in `context.fileName` of
+3. Start a planner session. Its start check adds the framework block to `AGENTS.md`,
+   between two markers, and keeps the project's own text. Commit `AGENTS.md`.
+4. In `AGENTS.md`, fill the values table. Set the test guide, the change folder
+   `openspec/changes/`, and the plans, tracked in `plans/`. Write them outside the
+   block.
+5. Claude Code reads `AGENTS.md` only when no `CLAUDE.md` is in the project folder or
+   above it. So delete a `CLAUDE.md` that only imports `AGENTS.md`, or make each
+   `CLAUDE.md` hold the line `@AGENTS.md`. The start check warns about a `CLAUDE.md`
+   that does not. For Gemini CLI, name `AGENTS.md` in `context.fileName` of
    `.gemini/settings.json`.
-5. For a project on the old plugin:
+6. For a project on the old plugin:
    - run `claude plugin uninstall workflow@mvw-skills --scope project`;
    - delete the plugin's `enabledPlugins` and `extraKnownMarketplaces` entries from
      `.claude/settings.json`.
-6. Commit. A team member gets the skills from the project's git.
+7. Commit. A team member gets the skills from the project's git.
 
 ### Update
 

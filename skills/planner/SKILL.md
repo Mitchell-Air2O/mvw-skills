@@ -18,12 +18,21 @@ project root. Run the installed copy.
 
 1. Run `gh skill update --dry-run`. If a newer release exists, tell the owner and go on.
    The owner runs the two install commands of the README and commits.
-2. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
+2. Compare the two installed copies of each mvw skill: run
+   `git diff --no-index --quiet .agents/skills/<name> .claude/skills/<name>` for
+   `planner`, `builder`, `reviewer`, `gopher`, `design-principles` and `testing`. If a
+   pair differs (exit 1), stop and tell the owner to run the two install commands of the
+   README. The copies must be the same, because Claude Code runs the `.claude/skills/`
+   copy and the other tools run the `.agents/skills/` copy.
+3. Run `python3 .agents/skills/planner/scripts/agents_block.py`. If it prints "added",
+   "created" or "updated", tell the owner to commit `AGENTS.md`. Show the owner each
+   `WARNING:` line. If it exits 1, stop and report its output.
+4. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
    `gh --version` and `python3 --version`.
    - If a tool is missing, stop the session. Give the owner the install step from the
      README.
    - If the OpenSpec version is not 2.3.x, tell the owner and go on.
-3. Run `openspec list --json`. If it reports `"root": null`, ask the owner before you run
+5. Run `openspec list --json`. If it reports `"root": null`, ask the owner before you run
    `openspec init --scope project --tools claude,codex,gemini,cursor`.
 
 ## 2. Read the project values

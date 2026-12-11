@@ -2,15 +2,15 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 17 done (see `## Stages`). Review 1 done; fix stage 15 done (see
+Stages 1 to 19 done (see `## Stages`). Review 1 done; fix stage 15 done (see
 `## Review results`).
 
-**Next step:** Stage 18, the code and skill text of fix tasks 38 to 44 (see `## Review results`,
-"Answers to the open items"), then stages 18 and 19, every check, and the close-out
-question. The builder follows the builder skill at
+**Next step:** The close-out question to the owner. On yes: move the plan to
+`plans/archive/`, merge `workflow-on-openspec` into `main` with `--no-ff`, push, and
+create release v0.2.0. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
-the worktree of branch `workflow-on-openspec` (Decision 3).
+the worktree of branch `workflow-on-openspec`.
 
 ## Why
 
@@ -1386,7 +1386,9 @@ because this session has no `workflow:worker` agent type.
 | 14 | 17 | builder | done 2026-12-11: `14cad32` |
 | 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `2ed7589`; worker 127k |
 | 16 | specs of 39 to 45 | builder | done 2026-12-11: `6121425` |
-| 17 | tests of 39 to 45 | test worker: Sonnet, medium | done 2026-12-11: `STAGE17`; worker 111k |
+| 17 | tests of 39 to 45 | test worker: Sonnet, medium | done 2026-12-11: `417a0c4`; worker 111k |
+| 18 | 38 to 44 (code and skill text) | worker: Sonnet, medium | done 2026-12-11: `STAGE18`; worker 102k |
+| 19 | 45 (root agent files) | builder | done 2026-12-11: outside the repository |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1945,3 +1947,34 @@ Stages:
   requirement "Each script and prompt file sits in the skill that uses it" (planner) and
   to the list of `test_scripts_sit_in_the_skill_that_runs_them`. That test now fails
   until stage 18.
+- 2026-12-11, stage 19 (builder, outside the repository): deleted `GitHub/AGENTS.md`
+  (the OpenSpec and install notes of tasks 15 and 37) and `GitHub/CLAUDE.md` (one line,
+  `@AGENTS.md`). Copies are in the session scratchpad (`GitHub-AGENTS.md.final`,
+  `GitHub-CLAUDE.md.final`). `GitHub/.claude/settings.local.json` stays. Verify: `ls` of
+  both files fails. A new session in a project under `GitHub/` now reads the project's
+  own `AGENTS.md`, and a project gets the framework block at its first planner start.
+- Correction to the stage 17 entry: the requirement "Each script and prompt file sits in
+  the skill that uses it" is in the `distribution/skill-install` spec, not the planner
+  spec.
+- 2026-12-11, stage 18 (worker: Sonnet, medium, 102k): done. `session_digest.py` finds a
+  worker by the "Stage " start of its call description. `plan_check.py` fails a scenario
+  name that repeats in the change, in another open change or in `openspec/specs/`.
+  New `skills/planner/scripts/agents_block.py` and `skills/planner/agents-block.md`.
+  The planner and builder start checks compare the installed copies and run the block
+  script. The builder hooks run the `.claude/skills/` copy, and the builder names each
+  worker call "Stage N: ...". The skill texts cite no decision by number (8 citations in
+  the builder skill, 1 in the reviewer skill). The README has the block step and the
+  `CLAUDE.md` rule. mvw-skills's own `AGENTS.md` holds the block (31 added lines, none
+  removed).
+- Worker decision, accepted: a scenario of another open change does not count as a
+  repeat when that change holds the same capability and requirement. Two changes that
+  amend one requirement share its scenarios, and the existing "note:" line covers that
+  case. Without the rule, `test_notes_a_shared_requirement` fails.
+- Worker addition, kept: README step 4 says "Write them outside the block." for the
+  project values.
+- Builder: rewrapped two paragraphs of `skills/builder/SKILL.md` that the citation
+  removal left short.
+- Checks after stage 18: `python3 -m py_compile` on each script passes; `python -m
+  pytest`: 101 passed; `spec_coverage.py --all tests`: "194 scenarios, 0 with no proof,
+  0 stray tags", exit 0; `openspec validate --specs --strict`: 6 passed; a second run of
+  `agents_block.py .` prints "AGENTS.md: the mvw-skills block is up to date".
