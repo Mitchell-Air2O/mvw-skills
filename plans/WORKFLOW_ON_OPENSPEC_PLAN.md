@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1, 2, 3, 4 and 7 of 14 done (see `## Stages`).
+Stages 1 to 7 of 14 done (see `## Stages`).
 
-**Next step:** Stages 5 and 6 (tasks 6 and 7), in parallel. The builder follows the builder skill at
+**Next step:** Stage 8 (task 10, the planner skill). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1369,10 +1369,10 @@ because this session has no `workflow:worker` agent type.
 |---|---|---|---|
 | 1 | 1, 2 | builder | done 2026-12-11: `f7f21a6`, `33dd797`, `524b381` |
 | 2 | 3, 4 | worker: Sonnet, medium | done 2026-12-11: `718552b`, `b7a4811`; worker 135k |
-| 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | done 2026-12-11: `STAGE3`; worker 118k |
+| 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | done 2026-12-11: `b70e314`; worker 118k |
 | 4 | 5: `test_stash_guard.py`, `test_context_report.py`, `test_session_digest.py`, `tests/MANUAL_CHECKS.md` | test worker: Sonnet, medium | done 2026-12-11: `eb68b6c`; worker 99k |
-| 5 | 6 | worker: Sonnet, medium | |
-| 6 | 7 | worker: Sonnet, medium | |
+| 5 | 6 | worker: Sonnet, medium | done 2026-12-11: `STAGE5`; worker 83k |
+| 6 | 7 | worker: Sonnet, medium | done 2026-12-11: `f298b84`; worker 90k |
 | 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
 | 8 | 10 | worker: Sonnet, medium | |
 | 9 | 11 | worker: Sonnet, medium | |
@@ -1491,3 +1491,29 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
   check notes a shared requirement"). `openspec validate --strict` also fails on
   `skip_specs`, so that test asserts only the change name. The tests run `plan_check.py`
   from a folder outside the repository.
+
+### Stage 6 (task 7), results, 2026-12-11
+
+- Verify: `python -m pytest tests/workflow/planner` prints `28 passed` (34.5 s).
+- The builder fixed one gap: a `Specs:` or `Manual checks:` line now continues onto the
+  next non-blank lines, so a wrapped line keeps its tail.
+- For the reviewer: the script also checks the table columns, the `Depends on` and `Group`
+  cell form, the backticks of a change name, a missing `tasks.md`, a missing `## Build`
+  subsection, and a checkbox line with no task ID. These follow the format requirements
+  of `workflow/planner`, but no scenario and no test covers them. A `RENAMED` delta is
+  matched by its new name only. The last line is now `N failure(s)`.
+
+### Stage 5 (task 6), results, 2026-12-11
+
+- Verify: `python -m pytest tests/workflow/testing` prints `12 passed`; `rg -n "^name:
+  testing"` prints line 2; the grep for Airwell terms prints nothing; `python
+  skills/testing/scripts/spec_coverage.py --all tests` prints `158 scenarios, 0 with no
+  proof, 0 stray tags` and exits 0.
+- The worker's first tag regex backtracked without end on long marker lines; the final
+  regex bounds the marker repeat to 6. The builder stopped the hung process.
+- The builder fixed two lines of `skills/testing/SKILL.md`: the usage now gives the path
+  `.agents/skills/testing/scripts/` of a project, and a stray tag is "a V# at WARNING" of
+  the reviewer, not "a warning" (the script exits 1 on it).
+- For the reviewer: the default search skips `.git/` and `__pycache__/` at every depth,
+  but `openspec/`, `plans/`, `.agents/` and `.claude/` only at the project root. A `.md`
+  tag loses a trailing comment marker such as `-->`.
