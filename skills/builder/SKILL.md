@@ -1,55 +1,103 @@
 ---
 name: builder
-description: Run an approved plan. Group its tasks into stages, start one worker subagent per stage, review each diff, commit, and keep the plan current. Use when the owner runs /builder with a plan path, or starts the builder card from a planner session.
+description: Run an approved plan of OpenSpec changes in one session. Give each change a branch, group its tasks into stages, start the test worker and the implementation workers, review each diff, review and archive each change, check and merge each merge group. Use when the owner runs /builder with a plan path, or starts the builder card from a planner session.
+compatibility: Tested with the OpenSpec CLI 2.3.x, rg, gh 2.95 or later, and Python 3.
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.agents/skills/builder/scripts/stash_guard.py"
+          timeout: 10
+  PostToolUse:
+    - matcher: "Agent"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.agents/skills/builder/scripts/context_report.py"
+          timeout: 10
 ---
 
 # Builder
 
-You run an approved plan in a fresh session. The argument is the plan path. You group the
-plan's tasks into stages and pick the model and the effort of each stage. You start one
-worker per stage, review each diff, commit, and keep the plan current. You keep the
-design and the review. The worker makes the edit and the build.
+You run an approved plan in one session, from the first change to the last merge. The
+argument is the plan path. The plan holds one or more OpenSpec changes. You give each
+change its own branch. You group its tasks into stages and pick the model and the effort
+of each stage. You start one worker per stage, review each diff, commit, review each
+change, archive it and merge each merge group. You keep the design and the review. The
+workers make the edits, the tests and the build.
+
+In mvw-skills the source of each skill is `skills/<name>/`. A project runs the copy that
+is installed at `.agents/skills/<name>/`. This text names each script by its path from
+the project root. Run the installed copy.
 
 ## 1. Start
 
-1. Read the plan. Its Decisions section and its tasks are the only source of truth. The
-   conversation that made the plan is not. If no stage is done, read the full plan. A
-   builder that resumes a plan reads only the Status, the Next step, the Decisions, the
-   Stages and the tasks that are not done. It does not read the text of landed tasks or
-   old stage results. The commits hold that work. It also reads each section that its
-   next step names, for example `## Review results` or `## Rejected alternatives`.
-2. If the plan names a base branch or a commit that moved after the plan was written,
-   run each `Checked:` command and each `Assumption:` line again on the new base. Write
-   the results into the plan before you group the stages.
-3. If the plan has a review results section, find each plan defect and each open
-   question in it. Check that a decision answers each one. If one has no answer, ask
-   the owner before you group the stages.
-4. Read the project instructions. Find the build command, the review checklist, the
-   branch rule, the commit rule, the merge procedure, the declined-designs file and the
-   open-work file.
-5. Find the plan in the main checkout (the first entry of `git worktree list`). Read and
-   update it by its full path there, also from a worktree. Never copy it into a worktree.
-6. Add your session ID and your role to the plan's `Sessions:` line.
-7. Set your session title to the branch name in the plan's Status line. In a tool that
-   cannot rename a session, skip this step.
-8. Work on that branch. If neither the branch nor a worktree exists, create them by the
-   project's branch rule. If your session already has a worktree on another branch (a
-   tool can name the worktree and its branch), create the plan's branch in that worktree
-   by the project's branch rule. Then delete the other branch if it holds no commits of
-   its own. The worktree folder name can differ from the branch name.
-9. Check the tool version. Then update the `workflow` plugin by the planner's update
-   step. If the version changed, read the builder skill of the new version and follow it
-   from section 1. See "In Claude Code".
-10. If another session started yours (the planner's card or a builder's hand-off
-    card), move your session to top level. The owner then talks to you alone, and the
-    session that started yours gets no report of your turns. See "In Claude Code".
+1. Run `gh skill update --dry-run`. If a newer release exists, tell the owner and go on.
+   The owner runs the install command and commits.
+2. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
+   `gh --version` and `python3 --version`.
+   - If a tool is missing, stop. Give the owner the install step from the README.
+   - If the OpenSpec version is not 2.3.x, tell the owner and go on.
+3. Find the plan by its file name. Look in the main checkout (the first entry of
+   `git worktree list`) and in each worktree that the list names.
+   - If the plan is on a branch that has not merged, use the copy on the newest of
+     those branches.
+   - If every branch has merged, use the copy on `main`.
+   - If the plan is only in the main checkout and not in git, it is a fresh plan. Go to
+     step 4.
+4. Work in one worktree for the whole plan.
+   - A fresh plan: copy it into the worktree, compare the copy with the original byte
+     for byte, and delete the original. If the bytes differ, stop and report it. From
+     then on, edit the plan in the worktree and commit it there (Decision 3). The first
+     commit of the plan's first branch adds it (section 2).
+   - A plan that is already in git: work on its branch, by section 10 if another
+     worktree holds that branch.
+   - If your session already has a worktree on another branch, use that worktree. The
+     worktree folder name can differ from the branch name.
+5. Read the plan's status block (the top of the file, before the first `## ` heading)
+   and the section of the active change under `## Build`. Read the rest of the plan
+   only when a step needs it. The plan is a history: it grows with each change.
+6. Set your session title to the plan name. Write your session ID and your role in the
+   `Sessions:` line of `## Sessions`. In a tool that cannot name a session, skip the
+   title.
+7. Read the project instructions. Find the build command, the review checklist, the
+   merge procedure, the declined-designs file, the open-work file and the test guide.
+   From the test guide, take the test commands and the test paths.
+8. If another session started yours (the planner's card), move your session to top
+   level. The owner then talks to you alone. See "In Claude Code".
+9. Check the tool version for the worker calls. See "In Claude Code".
 
-## 2. Group the tasks into stages
+## 2. Start a change
 
-Before the first worker starts, group the plan's tasks into stages. A stage is one worker
-run or one builder edit. If the plan has a `## Stages` section, take it as a proposal and
-apply the rules below to it.
+Do this for each change, in the order of the plan's table.
 
+1. Create the branch with the name of the change. The first change of a merge group
+   branches from `main`. A later change of the group branches from the tip of the
+   change before it (Decision 4).
+2. Move the change folder `openspec/changes/<name>/` from the main checkout into the
+   worktree. Copy it, compare it byte for byte, and delete the original.
+3. Run `python3 .agents/skills/planner/scripts/plan_check.py <plan path>` and
+   `openspec validate <name> --strict`. Fix each failure before you go on. A failure
+   that you cannot fix is an error: report it.
+4. Make the first commit of the branch. It holds the change folder and the plan update:
+   the status block and the `Stages:` line of the change. The first commit of the
+   plan's first branch also adds the plan file.
+
+## 3. Group the tasks into stages
+
+Before the first worker of a change starts, group the change's tasks into stages. A
+stage is one worker run or one builder edit. If the plan already holds a `Stages:` line
+for the change, take it as a proposal and apply the rules below to it.
+
+- Stage 1 of each change is its test stage. A test worker makes it, with the prompt
+  file `.agents/skills/builder/agents/test-worker.md`. It writes the tests of every new
+  or changed scenario of the change, and the flow test when the change holds one. The
+  test tasks of all task groups of the change are in this stage. Section 5 sizes it.
+- The implementation stages follow. An implementation worker uses the prompt file
+  `.agents/skills/builder/agents/worker.md`.
+- A stage never spans two changes, because each change has its own branch.
+- A change that fits the stage target gets one implementation worker. A larger change
+  splits into more stages, each with one worker.
 - Group the tasks that read the same files and rule files. Keep the dependency order.
 - Size each stage so that its worker ends at about 200k tokens of context. Count what the
   worker reads and the new code that it writes. A small edit to code that exists counts
@@ -96,37 +144,45 @@ apply the rules below to it.
   across several files to a worker at row 1 of the table. The brief names the plan's
   decisions. It does not copy their text. Use row 2 when the prose rewrites a procedure
   whose steps must agree across files.
-- Pick the model and the effort of each worker stage from the table (section 4). Pick the
-  lowest row that the stage needs. A joined stage takes the row of its harder part.
+- Pick the model and the effort of each worker stage from the table (section 5). Pick the
+  lowest row that the stage needs. A joined stage takes the row of its harder part. The
+  test stage runs at Sonnet, effort medium, unless the table says otherwise.
 
-Write a `## Stages` section into the plan: for each stage, its tasks and who makes it
-(the builder, or the model and the effort). A builder after a hand-off resumes from this
-section. You can regroup the stages that have not started. Update the section first.
+Append a `Stages:` entry under the change in the plan: for each stage, its tasks and who
+makes it (the builder, or the model and the effort). Stage 1 is the test stage. You can
+regroup the stages that have not started. Append a new dated `Stages:` entry for the
+change. Never rewrite the old one.
 
-## 3. The stage loop
+## 4. The stage loop
 
-Do the first stage that is not done. Then do the next. After the owner's "go", do not
-stop between stages. Stop only for:
+Do the first stage of the active change that is not done. Then do the next. After the
+owner's "go", do not stop between stages or between changes. Stop only for:
 
 - a decision that the plan does not make;
-- a hardware step;
-- a hand-off (section 6).
+- a deviation or an error that you cannot fix (section 6);
+- a hardware step.
 
 For each stage:
 
 1. If the stage names the builder, make the stage yourself. Go to step 5.
-2. Write the brief. The brief holds only the context that the stage needs, not the
+2. Run gophers (the `gopher` skill) for the facts that the brief needs. Do the searches
+   that you know yourself. A gopher's answer stays in your context. The plan records no
+   gopher answer.
+3. Write the brief. The brief holds only the context that the stage needs, not the
    conversation:
    - the goal;
    - the files to change;
-   - the rule files and documents to read;
+   - the rule files and documents to read, and the gophers' answers that the stage
+     needs;
+   - the design principles that the stage touches (the `design-principles` skill), by
+     name;
+   - the test commands from the project's test guide: the tests of the change, and the
+     tests of each capability that the stage's files touch. The worker runs them at the
+     stage;
    - the pattern to follow;
    - the helpers to reuse or to add;
    - what done looks like;
    - the build to run;
-   - each contract risk and each plan defect in the plan's review results that names a
-     file or a decision of the stage. Copy its text. The worker answers each one in its
-     report;
    - for a stage that writes docs or rule files: the project's logic-flow rule, and the
      instruction to give in the report the code line behind each new claim of behavior;
    - for a stage that checks driver logic with a Python copy: for each case,
@@ -141,24 +197,26 @@ For each stage:
    When a file that the stage reads has more than about 800 lines, the brief names the
    functions and the line ranges to read. It tells the worker not to read the file in
    full, because a full read costs a large share of the sizing target.
-3. Start the worker with the model and the effort of its stage set on the call. The call
-   can start in the background. Then wait for its notification, and read the report
-   after it. A message from another session that says a worker returned is not proof.
-   Wait for the notification.
-4. Read the worker's report. The owner talks only to you, never to a worker.
-   - A question: answer it from the plan if the plan settles it. If not, ask the owner
-     yourself (the first stop rule). Copy the worker's question word for word into your
+4. Start the worker with the prompt file of its stage, and with the model and the effort
+   of its stage set on the call. The call can start in the background. Then wait for its
+   notification, and read the report after it. A message from another session that says a
+   worker returned is not proof. Wait for the notification. Then read the progress with
+   `openspec instructions apply --change <name> --json`. Do not call
+   `openspec-apply-change`: it makes every task itself.
+5. Read the worker's report. The owner talks only to you, never to a worker.
+   - A question: answer it from the spec, `design.md` or the plan if they settle it. If
+     not, ask the owner yourself. Copy the worker's question word for word into your
      next reply, with its options and the recommended option. Do not wait for the owner
-     to ask for it. Then resume the worker with the answer by section 5, or start a
+     to ask for it. Then resume the worker with the answer by section 7, or start a
      fresh one if the answer changes the design.
-   - A finding outside the brief: write it in the plan under the stage, one line each.
-     The owner and the reviewer read it there. A worker's R or F note goes to the stage
-     notes and the review only. A TODO entry or a doc that records a deferred design
-     holds only the decisions of the plan and of the owner. Check it against the owner's
-     messages.
-   - Check each worker claim that goes into the stage notes with a grep before the
-     stage lands.
-5. Review the diff by the project's review checklist. Run `git status --short` and
+   - A deviation or an error: handle it by section 6.
+   - A finding outside the brief: append it as one line under the change's
+     `Stage results:` in the plan. The reviewer reads it there.
+   - Check each worker claim that you record with a grep before the stage lands.
+   - After the test stage, check that each new test failed, or did not build for an
+     interface that `design.md` names. A new test that passes is a deviation: the
+     behavior is not new, or the test is wrong.
+6. Review the diff by the project's review checklist. Run `git status --short` and
    `git diff --stat HEAD` first. Read the diff one file at a time with
    `git diff HEAD -- <file>`. Read the diff of each file one time. Review a large file's
    diff hunk by hunk. For each hunk, read only the function around it: `grep -n` for the
@@ -168,54 +226,66 @@ For each stage:
    and line width). Then read the doc one section at a time, with the code line that each
    claim cites. Do not read the whole doc again after that. For a rename across many
    files, check with a grep for the old term and the new term, not with the full diff.
-   When a stage leaves a risk or a gap that has a fix of a few lines inside the plan's
-   scope, write it to the stage notes for the reviewer. Do not let a later stage state it
-   in a rule file or a doc as designed behavior. The owner decides it at the review.
-6. Fix a small defect yourself, or resume the worker by section 5. Build again. Check
+   Check that the worker edited no test file in an implementation stage, and ticked no
+   checkbox.
+7. Fix a small defect yourself, or resume the worker by section 7. Build again. Check
    the project's size rule yourself. Report to the owner only a breach of it.
-7. Run each Verify command of the stage's tasks. Paste its output into the stage notes.
-   A check that must print nothing and prints a line blocks the commit.
-   Commit by the project's commit rule. Make one commit per stage, and one per part of a
-   joined stage that the project's commit rule keeps apart. The body lists the tasks of
-   the commit.
-8. Mark the stage done in the plan with the date, the commit and the worker's token
-   count. Write the new `**Next step:**`. When a stage lands, cut its notes to the facts
-   that a later stage, the reviewer or the owner needs, one line each. Delete the other
-   notes. Write in the stage notes how the stage answered each review item of its brief.
-   Ask the owner about an item that the stage did not answer.
+8. Run each verify step of the stage's tasks in `tasks.md`, and the tests of the change.
+   A check that must print nothing and prints a line blocks the commit. A failure is an
+   error: section 6.
+9. Tick the checkbox of each task of the stage in `tasks.md`. Commit by the project's
+   commit rule, with the ticks in the same commit. Make one commit per stage, and one
+   per part of a joined stage that the project's commit rule keeps apart. The body lists
+   the tasks of the commit.
+10. Write the result into the plan now (section 8): a dated line under `Stages:` with the
+    commit and the worker's token count, a change of the status block, and the new
+    `**Next step:**`.
 
 A stage overruns when its worker ends far above the sizing target. Finish the stage
-with a fresh worker. Write the overrun in the plan, so that the retro reports the
-stage as too large.
+with a fresh worker. Append the overrun to the plan under `Stages:`, so that the retro
+reports the stage as too large.
 
 When you ask the owner a question, use the grill format of the `planner` skill: numbered,
-with a `(rec)` answer. For each option, say what it changes in the plan: the decisions, the
-tasks and the stages. Name a decision as "Decision N" in full, never "D" with a number,
-because D# names a defect. Write each answer into `## Decisions` with the date. Update the
-tasks and the stages that the answer changes before the next worker starts.
+with a `(rec)` answer. For each option, say what it changes in the plan: the decisions,
+the tasks and the stages. Name a decision "Decision N" in full. Append each answer
+under the change's `Answers:` line with the date. Update the tasks and the stages that
+the answer changes before the next worker starts.
 
-Tell the owner only what the owner must decide or do, plus one status line. Do not
-restate the plan, the diff, the stage list or the build figures. The plan holds the
-record.
-
-## 4. Model and effort
+## 5. Model and effort
 
 Set both on each worker call. Never leave the effort to the default.
 
 | The stage | Model | Effort |
 |---|---|---|
 | The brief names every edit, or the stage is mostly text edits with at most a one-line logic change, or it rewrites one file and its estimate is under about 80k tokens. No decision is left. | Sonnet | low |
-| Several files, a new helper, or build errors to work through (the default) | Sonnet | medium |
+| Several files, a new helper, or build errors to work through (the default). The test stage also takes this row. | Sonnet | medium |
 | Judgment that the brief cannot settle (concurrency, numerics, a subtle invariant), or a Sonnet run failed on the stage | Opus | medium |
 | Opus at medium effort failed on the same stage | Opus | high |
 
 Most stages run at medium effort or lower, because the plan already names the work of
 each task. Use high effort only after a failed run at medium.
 
-Pick the row of each stage when you group the tasks (section 2). A failed run moves the
+Pick the row of each stage when you group the tasks (section 3). A failed run moves the
 stage one row down.
 
-## 5. Resume or fresh
+## 6. What you tell the owner
+
+After the owner's "go", tell the owner only these:
+
+- an error that you cannot fix;
+- a deviation from a spec, from a decision in `design.md` or from the plan;
+- a finding that needs the owner's decision;
+- one line for each group that merges.
+
+Write no stage summary in the chat. Do not restate the plan, the diff, the stage list or
+the build figures. The plan holds the record.
+
+A worker's report of a deviation or an error comes to you. Append it to the plan under
+`Stage results:` of the change, with the date, when it happens. Then tell the owner. A
+test that a worker finds wrong is a deviation. Decide it yourself, and ask the owner when
+the spec is wrong.
+
+## 7. Resume or fresh
 
 - Resume a worker only for a small fix to its own stage or the answer to its
   question, and only when it ended under the sizing target.
@@ -225,69 +295,111 @@ stage one row down.
   limit, control returns to you. Resume the worker by the first rule, or start a
   fresh one with a brief that names the work left.
 
-## 6. Your own context
+## 8. The plan is the history
 
-You have no token limit. Hand off when your own context passes about 300k tokens. In
-Claude Code, the hook line after each worker gives the figure. Then, at a stage boundary:
+The plan is the full history of the work (Decision 6). Write each result into it when it
+happens: a deviation, an error, a finding, an owner answer, a stage that lands. Then a
+compaction loses no result.
 
-1. Update the plan's `**Next step:**`, so that a new session can resume from the plan
-   file alone.
-2. Offer a fresh builder session that runs `/builder <full plan path>`.
-3. Stop.
+- Append each entry under its change in `## Build`, in the order of the example in the
+  planner skill: `Stages:`, `Stage results:`, `Review N:`, `Tests:`, `Answers:`,
+  `Fix tasks:`, `Archived:`, `Merged:`.
+- Date each entry. Never delete or rewrite an entry. A correction is a new dated entry.
+- Only the status block changes in place: the `**Status:**` line, the Status column of
+  the table, and the `**Next step:**` line. Write the next step so that a new session
+  can resume from the plan file alone.
+- The plan holds results, not research. No gopher answer goes into it.
 
-If an owner question is open at the hand-off point, write it in the plan under
-`**Next step:**` and hand off with it. The new builder asks it. If the owner answers in
-your session after you offer a hand-off, record the answer in the plan, withdraw the card
-and offer a new one.
+Commit each plan update with the work that it records, or in its own commit.
 
-## 7. Review and close-out
+## 9. Review and archive of each change
 
-After the last stage:
+After the last stage of a change:
 
-1. If the plan has no `## Review results`, run the reviewer on all the work of the plan
-   (see the `reviewer` skill). Check each D# and R# of its report with a tool. Drop or
-   correct a finding that the check disproves, and say so. If the plan has review
-   results, the review is done. Continue at the first sub-step of step 5 that is not
-   done.
-2. Write the report into the plan under `## Review results`, with the text of each P#
-   in full.
-3. Show the owner the report. The owner answers by ID: fix, defer or drop. The owner
-   picks the P#s.
-4. Write each answer into the plan with the date. A deferred finding becomes an F#: it
-   takes the next free F number of the plan, and the entry names its old ID ("F3 (was
-   D4)"). Add each F# to the project's open-work file, and commit it on the plan's
-   branch. If the project has no open-work file, report each F# to the owner.
-5. If the owner picked a fix, hand off to a fresh builder by section 6. The new builder
-   does these steps:
-   1. It writes the fix tasks. Each fix task takes the next free task number of the
-      plan and a title that says what it does. It states the finding in full: what is
-      wrong, `file:line` and the fix. A worker can act on it without the review
-      section. One line `Source: D4` traces it to its finding. When a fix task comes
-      from an owner message, quote the words of the owner in its Source line.
-   2. It groups the fix tasks into stages by section 2, and makes them.
-   3. It applies the P# picks by the `reviewer` skill.
-   4. When a stage finds that the work meets the request in only some cases, it asks
-      the owner before the close-out question.
-   5. It asks the close-out question of the `reviewer` skill.
+1. Run the reviewer on the change (the `reviewer` skill). It runs the verify checks of
+   `openspec-verify-change`, the project's review checklist and the design principles,
+   and it runs `spec_coverage.py`. Check each V# and R# of its report with a tool. Drop
+   or correct a finding that the check disproves, and say so.
+2. Write the results into the plan under the change as `Review N:`. Name the findings
+   by category: V#, G#, R#, F# and P# only.
+3. Run `python3 .agents/skills/testing/scripts/spec_coverage.py --change <name> <test
+   paths>`, with the test paths from the test guide. Append its output as the change's
+   `Tests:` entry.
+4. Show the owner the report. The owner answers by ID: fix, defer or drop. A P# is
+   picked or deferred. Append each answer under `Answers:` with the date. A deferred
+   finding becomes an F#: it takes the next free F number of the plan, and the entry
+   names its old ID ("F3 (was V4)"). Add each F# to the project's open-work file, or
+   report it to the owner if the project has none.
+5. For each fix, write a fix task. It takes the next free task number of the change. It
+   gets a checkbox line in `tasks.md`, so that OpenSpec tracks it, and a line in the
+   plan under `Fix tasks:`. It states the finding in full: what is wrong, `file:line` and
+   the fix. A worker can act on it without the review section. One line `Source: V2`
+   traces it to its finding. When a fix task comes from an owner message, quote the
+   owner's words in the `Source:` line.
+6. Group the fix tasks into stages by section 3, and make them. Review each fix diff as
+   any stage. Run no second full review.
+7. Apply the P# picks by the `reviewer` skill.
+8. Archive the change.
+   - A V# at CRITICAL blocks the archive. A scenario of an ADDED or MODIFIED requirement
+     with no test and no manual check is a V# at CRITICAL (Decision 31).
+   - Only the owner can let it pass. Append the owner's dated answer under `Answers:`,
+     with the scenario and the reason. Nothing passes without it.
+   - Open manual checks do not block the archive. The merge commit names them
+     (Decision 29).
+   - On the change's branch, run the `openspec-archive-change` workflow and pick "Sync
+     now". Then run `openspec validate --specs --strict`. If it fails, report it. If it
+     passes, commit.
+   - Append `Archived:` with the date and the commit. Update the status block.
 
-   If the owner picked no fix, apply the P# picks and ask the close-out question
-   yourself.
-6. Run no second full review. Review each fix diff as for any stage.
+## 10. Group check and merge
 
-On yes, do these steps in order. Stop at the first step that fails, and report it.
+A merge group is a set of changes that merge together so that `main` stays valid
+(Decision 4). When the last change of a group passes its review and its archive:
 
-1. Copy each rejected alternative of the plan that a later change can propose again into
-   the project's declined-designs file, if the project has one. Commit it on the last
-   branch.
-2. Archive the plan by the project's plan rules. Do every step that those rules give, for
-   example a list of open hardware checks or an index of plans. On the last branch, add
-   the plan as `<plan folder>/archive/<NAME>_PLAN.md`. Commit it. Compare the archived
-   copy with the top-level copy byte for byte. If they are equal, delete the top-level
-   copy. The paths differ, so the merge has no conflict.
-3. Publish by the project's merge procedure.
-4. Delete the branch, local and on origin. Remove the worktree, except where step 5
-   removes it (see "In Claude Code").
-5. Archive the sessions in the plan's `Sessions:` line together: the planner's session
+1. Run the group check: the project's build, the full test suite and the group's flow
+   test. If the check fails, do not merge. A failure is an error: section 6.
+2. If this group holds the plan's last branch, do these steps on that branch, and
+   commit them:
+   - Copy each rejected alternative of the plan that a later change can propose again
+     into the project's declined-designs file, if the project has one.
+   - Move the plan to `plans/archive/`. Do every step that the project's plan rules give,
+     for example an index of plans or a list of open hardware checks.
+3. Merge the group's branches in order, each by the project's merge procedure. The
+   merge commit names what the branch does, and the open manual checks of the change
+   (Decision 29).
+4. Append `Merged:` under each change, with the group and the commit. Update the status
+   block. Tell the owner one line for the group.
+5. The next group starts from `main`.
+
+## 11. Compaction and a new session
+
+You keep one session for the whole plan. When your context fills, the session compacts.
+You do not hand off to a new builder at a context limit, and not before a fix round
+(Decision 27).
+
+After a compaction, read the plan's status block and the section of the active change
+again before the next stage.
+
+A new builder session is still possible: a tool that cannot compact, or the owner
+resumes after the old session ended. The new session finds the plan by section 1, step
+3, and resumes from the status block and the active change.
+
+- If the plan's branch is checked out in another worktree with no uncommitted change,
+  free the branch there. Run `git switch --detach` in that worktree, as
+  `git -C <that worktree> switch --detach`. Then check the branch out in your own
+  worktree. Git refuses a branch that two worktrees hold.
+- If that worktree has uncommitted changes, stop and ask the owner.
+- An archived session removes its worktree (see "In Claude Code"). So the owner does not
+  archive the old session before the new builder has its own worktree.
+
+## 12. Close-out
+
+After the last group merges, do these steps in order. Stop at the first step that fails,
+and report it.
+
+1. Delete the merged branches, local and on origin.
+2. Remove the worktree, except where step 3 removes it (see "In Claude Code").
+3. Archive the sessions in the plan's `Sessions:` line together: the planner's session
    first, your own session last.
 
 ## In Claude Code
@@ -302,46 +414,48 @@ On yes, do these steps in order. Stop at the first step that fails, and report i
 - Your session ID is `${CLAUDE_SESSION_ID}`.
 - Set the session title: in the Claude desktop app, `set_session_title` with
   `session_id: "self"`; in the CLI, `/rename`.
-- The plan file: in the Claude desktop app, a hook refuses `Edit` on a file
-  in the main checkout from a worktree session. Update the plan through `Bash` with
-  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/plan_update.py" <plan path>`:
-  `--replace OLD NEW` for a stage row or a status line, `--append "<heading>" @<file>`
-  for a stage result, and `--next-step TEXT`. Write a block of several lines to a file in your scratchpad
-  first. The script writes nothing unless each edit applies exactly one time.
+- Top level (section 1, step 8): in the Claude desktop app, the planner's card starts
+  the builder as a side session of the session that proposed it. Call `detach_session`
+  with `session_id: "self"`. The sidebar then shows the builder at top level, and the app
+  no longer sends its reports to the session that started it. That session is no longer
+  archived with it, so close-out step 3 archives every session of the `Sessions:` line.
+  The CLI has no side sessions; skip the step.
+- Start a worker with the `Agent` tool: `subagent_type: "general-purpose"`, `model`
+  (`sonnet` or `opus`) and `effort` (`low`, `medium` or `high`) set on the call. Put the
+  text of `.agents/skills/builder/agents/worker.md` (or `test-worker.md` for the test
+  stage) in the prompt before the brief. Set `run_in_background: false` where the tool
+  takes it. A session that another session started runs its subagents in the
+  background, and the owner accepts that. A background call returns at once. Wait for
+  the task notification.
+- Start a gopher as the "In Claude Code" section of the `gopher` skill says.
+- The two hooks in the frontmatter register when the skill loads, for the rest of the
+  conversation. The PreToolUse hook (`stash_guard.py`) refuses a `git stash` that acts on
+  an entry it does not name. The PostToolUse hook (`context_report.py`) adds a line after
+  each foreground worker returns: the worker's tokens and your own context. Use the
+  first for section 7 and the retro. A background worker gets no hook line. When its
+  report arrives, run
+  `python3 .agents/skills/builder/scripts/context_report.py --session ${CLAUDE_SESSION_ID} --agent <agent ID>`.
+  It prints the same line. The `Agent` tool result gives the agent ID.
+- If the hooks do not fire (a stash with no message is not refused, or no line follows a
+  foreground worker), report it. The owner adds the two hooks to the project's
+  `.claude/settings.json`.
+- Resume a worker with `SendMessage` to its agent ID. Stop one with `TaskStop`.
 - A running session and its subagents keep the instruction text that they loaded at
   their start. After you edit the owner's global instructions, tell the owner that the
   change applies from the next session.
-- Start the worker with the `Agent` tool: `subagent_type: "workflow:worker"`,
-  `model` (`sonnet` or `opus`), `effort` (`medium`, `high` or `xhigh`), and
-  `run_in_background: false` where the tool takes it. A session that another session
-  started runs its subagents in the background, and the owner accepts that. A
-  background call returns at once. Wait for the task notification.
-- If the `workflow:worker` agent type is not found, the session started before the
-  plugin was installed. Use `subagent_type: "general-purpose"` with the same `model`
-  and `effort`. Put the text of `${CLAUDE_PLUGIN_ROOT}/agents/worker.md` in the prompt
-  before the brief. Tell the owner to run
-  `claude plugin install workflow@mvw-skills --scope project` and to start the next
-  session after that.
-- The plugin's hook adds a line after each foreground worker returns: the worker's
-  tokens and your own context. Use the first for section 5 and the retro. Use the second
-  for section 6. A background worker gets no hook line. When its report arrives, run
-  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_report.py" --session ${CLAUDE_SESSION_ID} --agent <agent ID>`.
-  It prints the same line. The `Agent` tool result gives the agent ID.
-- Resume a worker with `SendMessage` to its agent ID. Stop one with `TaskStop`.
-- Top level (section 1, step 10): in the Claude desktop app, the planner's card and a
-  builder's hand-off card start the new builder as a side session of the session that
-  proposed it. Call `detach_session` with `session_id: "self"`. The sidebar then shows the
-  builder at top level, and the app no longer sends its reports to the session that
-  started it. That session is no longer archived with it, so close-out step 5 archives
-  every session of the `Sessions:` line. The CLI has no side sessions; skip the step.
-- The builder hand-off: in the Claude desktop app, propose a new session as a card. Use
-  `start_session` with `initiation: "own_initiative"`, `context: "fresh"`,
-  `title: <branch name>`, `prompt: "/builder <full plan path>"`, `background` (the goal
-  of the plan, its full path and the stage to resume, at least 80 characters) and
-  `use_worktree: true`. Do not pass `branch_name`, because a card drops it. The app names
-  the worktree branch when the session starts. The new builder creates the plan's branch
-  by section 1. The new builder detaches by section 1, step 10. In the CLI, tell the owner to start a new
-  session and run `/builder <full plan path>`.
 - Archive a session with `archive_session` in the Claude desktop app. It also removes the
-  session's worktree, so close-out step 4 does not remove it. The CLI has no such step;
-  skip it, and remove the worktree in step 4.
+  session's worktree, so close-out step 2 does not remove it. The CLI has no such step;
+  skip it, and remove the worktree in step 2.
+
+## In other tools
+
+- Start a worker with the subagent feature of the tool. Give it the text of the prompt
+  file (`worker.md` or `test-worker.md`) before the brief, and set the model and the
+  effort where the tool has them.
+- The hooks in the frontmatter run only in Claude Code. In another tool, a worker that
+  must stash uses `git stash push -m <tag>` by hand. Skip the context line.
+- Run a gopher as the "In other tools" section of the `gopher` skill says.
+- Write the session ID and set the session title to the plan name, where the tool has
+  them.
+- A tool that cannot compact hands off to a new session by section 11. Tell the owner to
+  start a new session and run the builder skill with the full plan path.

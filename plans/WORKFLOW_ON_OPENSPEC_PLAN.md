@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 8 of 14 done (see `## Stages`).
+Stages 1 to 9 of 14 done (see `## Stages`).
 
-**Next step:** Stage 9 (task 11, the builder skill and the worker prompts). The builder follows the builder skill at
+**Next step:** Stage 10 (task 12, the reviewer skill; the `proposal` label exists). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1374,8 +1374,8 @@ because this session has no `workflow:worker` agent type.
 | 5 | 6 | worker: Sonnet, medium | done 2026-12-11: `ec4378c`; worker 83k |
 | 6 | 7 | worker: Sonnet, medium | done 2026-12-11: `f298b84`; worker 90k |
 | 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
-| 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `STAGE8`; worker 92k |
-| 9 | 11 | worker: Sonnet, medium | |
+| 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `a3c2495`; worker 92k |
+| 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `STAGE9`; worker 111k |
 | 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | |
 | 11 | 13 | builder | |
 | 12 | 14 | worker: Sonnet, low | |
@@ -1528,3 +1528,19 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
 - The skill names each script by its installed path from the project root
   (`.agents/skills/planner/scripts/plan_check.py`). In mvw-skills that path exists only
   after task 13.
+
+### Stage 9 (task 11), results, 2026-12-11
+
+- Verify: the grep for old terms prints nothing; the grep for the 15 required terms finds
+  each one; the hand-off grep prints nothing; `python -m pytest tests/workflow/builder`
+  prints `21 passed`; `spec_coverage.py --all tests` exits 0.
+- The builder moved the copy of the rejected alternatives into the declined-designs file
+  from the close-out (after the last merge) to the group check, on the plan's last branch
+  before it merges, next to the move of the plan to `plans/archive/`. Reason: after the
+  merge the commit lands on `main` with no push step. The builder also corrected the
+  effort values of the worker call to `low`, `medium` or `high`, as the model table has.
+- `worker.md` lost its Claude agent frontmatter (Decision 15: the builder sets the model
+  and the effort on each call). `stash_guard.py` now says that the builder skill's
+  `hooks:` key declares it.
+- Worker decision, for the reviewer: the plan's history only grows, so the old rule that
+  cuts the stage notes after a stage lands is gone.

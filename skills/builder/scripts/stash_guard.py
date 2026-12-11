@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Refuse a git stash command that can take another session's changes.
 
-A PreToolUse hook for the Bash and PowerShell tools (hooks/hooks.json). Every
-worktree of a repository shares one stash stack, and other sessions push to it
-and apply from it at the same time. So this hook refuses each stash command
-that acts on an entry it does not name:
+A PreToolUse hook for the Bash and PowerShell tools. The `hooks:` key in the
+frontmatter of the builder skill declares it. Every worktree of a repository
+shares one stash stack, and other sessions push to it and apply from it at the
+same time. So this hook refuses each stash command that acts on an entry it
+does not name:
 - a stash with no message: "git stash", "git stash -q", "git stash push";
 - "git stash save", which git deprecates; use "git stash push -m";
 - "git stash pop", because it removes an entry by its place in the stack;
