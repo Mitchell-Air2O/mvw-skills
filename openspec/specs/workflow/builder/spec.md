@@ -247,17 +247,31 @@ builder SHALL check each V#, G# and R# of the report with a tool.
 
 ### Requirement: The builder carries the framework files that Claude Code reads
 
-The builder skill SHALL declare its two hooks under `hooks:` in its frontmatter: a
-PreToolUse hook on `Bash|PowerShell` for `stash_guard.py`, and a PostToolUse hook on
-`Agent` for `context_report.py`. The prompt files SHALL be `skills/builder/agents/worker.md`
-and `skills/builder/agents/test-worker.md`. The builder SHALL set the model and the effort
-in each subagent call.
+The builder skill SHALL declare two hooks in its frontmatter: PreToolUse on
+`Bash|PowerShell` for `stash_guard.py`, and PostToolUse on `Agent` for
+`context_report.py`. Each hook SHALL run the script in `.claude/skills/builder/scripts/`,
+the copy that Claude Code loads. The prompt files SHALL be `agents/worker.md` and
+`agents/test-worker.md` in the builder skill. The builder SHALL set the model and the
+effort in each subagent call.
 
 #### Scenario: Builder frontmatter declares both hooks
 
 - **WHEN** the builder skill loads in Claude Code
 - **THEN** its frontmatter names the PreToolUse hook for `stash_guard.py` and the
   PostToolUse hook for `context_report.py`
+- **AND** each hook command runs the script in `.claude/skills/builder/scripts/`
+
+### Requirement: The builder names each worker call by its stage
+
+The builder SHALL give each worker call and each test-worker call the description
+"Stage N: <what the stage does>". It MUST NOT give another subagent call a description
+that starts with "Stage ", because the digest of the retro finds the workers by it.
+
+#### Scenario: Builder names each worker call by its stage
+
+- **WHEN** the builder starts the worker of stage 4
+- **THEN** the call's description starts with "Stage 4: "
+- **AND** no gopher or reviewer call has a description that starts with "Stage "
 
 
 ### Requirement: The builder checks its version and its tools at start

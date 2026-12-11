@@ -218,9 +218,9 @@ transcript entries before the first request by kind and size.
 
 ### Requirement: session_digest measures workers and subagents
 
-For a session that starts workers, the digest SHALL give the context at the first worker
-and the growth per request after it. The first worker is the first Agent call whose
-`subagent_type` ends in "worker". A compaction after it SHALL end the growth measure. The
+The digest SHALL give the context at the first worker and the growth per request after
+it. A worker is a subagent whose `Agent` call has a description that starts with
+"Stage ". A compaction after the first worker SHALL end the growth measure. The
 digest SHALL print one row for each subagent: type, description, model, requests, tool
 calls, first and last context, and the messages sent to it. A worker whose last context
 is above the target (default 200000) SHALL be marked "over".
@@ -242,8 +242,14 @@ is above the target (default 200000) SHALL be marked "over".
 
 #### Scenario: Digest does not mark a non-worker over the target
 
-- **WHEN** a subagent that is not a worker ends above the target
+- **WHEN** a subagent whose description does not start with "Stage " ends above the target
 - **THEN** its row carries no "over" mark
+
+#### Scenario: Digest finds a general-purpose worker by its stage description
+
+- **WHEN** a `general-purpose` subagent has the description "Stage 3: write the parser"
+- **THEN** the digest takes its call as a worker for the first-worker line
+- **AND** its row ends with "over" when its last context is above the target
 
 #### Scenario: Digest counts the messages sent to a subagent
 

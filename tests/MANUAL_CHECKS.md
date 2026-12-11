@@ -36,7 +36,7 @@ Check: Open a plan that the planner writes. The status line, the changes table a
 spec: workflow/planner / Plan holds the fixed sections
 Check: Open a plan that the planner writes. It holds `## Why`, `## Changes`, `## Decisions`, `## Build` and `## Sessions`, in that order.
 
-spec: workflow/planner / Plan holds no gopher answer
+spec: workflow/planner / Planner keeps gopher answers out of the plan
 Check: Let the planner use a gopher in its research. Then read the plan. It holds no gopher answer and no session memory.
 
 spec: workflow/planner / Planner states the flow test of a group

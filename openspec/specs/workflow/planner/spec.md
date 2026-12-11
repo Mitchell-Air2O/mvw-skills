@@ -92,7 +92,7 @@ MUST be a number.
 - **THEN** the plan holds `## Why`, `## Changes`, `## Decisions`, `## Build` and
   `## Sessions`, in that order
 
-#### Scenario: Plan holds no gopher answer
+#### Scenario: Planner keeps gopher answers out of the plan
 
 - **WHEN** the planner uses a gopher during research
 - **THEN** the plan holds no gopher answer and no session memory
@@ -316,6 +316,29 @@ dependency on a change that is not earlier in the plan, and a change with no gro
   in `## Changes`
 - **THEN** `plan_check.py` exits 1 and the output names the group
 
+### Requirement: plan_check fails a malformed changes table
+
+`plan_check.py` SHALL fail a changes table whose columns are not `#`, `Change`,
+`Depends on`, `Group` and `Status`, in that order. It SHALL fail a row whose change name
+is not in backticks, and a `Depends on` cell that is not `none` or a list of change
+numbers.
+
+#### Scenario: Plan check fails a table with the wrong columns
+
+- **WHEN** the changes table lacks the `Group` column
+- **THEN** `plan_check.py` exits 1 and the output names the expected columns
+
+#### Scenario: Plan check fails a change name with no backticks
+
+- **WHEN** a row of the changes table gives its change name without backticks
+- **THEN** `plan_check.py` exits 1 and the output names the row
+
+#### Scenario: Plan check fails a malformed Depends on cell
+
+- **WHEN** the `Depends on` cell of a change holds a word that is not `none` and not a
+  change number
+- **THEN** `plan_check.py` exits 1 and the output names the change
+
 ### Requirement: plan_check fails a bad build entry or a bad task line
 
 `plan_check.py` SHALL fail a task ID in the `tasks.md` of an open change that has no build
@@ -349,13 +372,33 @@ group whose test task does not come before the other tasks of the group.
 - **WHEN** the test task of a task group comes after another task of the group
 - **THEN** `plan_check.py` exits 1 and the output names the group
 
+### Requirement: plan_check fails a missing build subsection, tasks file or task ID
+
+`plan_check.py` SHALL fail a change of the table that has no `### N. \`<name>\``
+subsection in `## Build`, an open change that has no `tasks.md`, and a checkbox line in
+`tasks.md` that has no task ID.
+
+#### Scenario: Plan check fails a change with no build subsection
+
+- **WHEN** an open change has no subsection in `## Build`
+- **THEN** `plan_check.py` exits 1 and the output names the change
+
+#### Scenario: Plan check fails an open change with no tasks file
+
+- **WHEN** an open change folder has no `tasks.md`
+- **THEN** `plan_check.py` exits 1 and the output names the change
+
+#### Scenario: Plan check fails a task line with no task ID
+
+- **WHEN** a checkbox line in `tasks.md` has no task ID such as `1.2`
+- **THEN** `plan_check.py` exits 1 and the output names the line number
+
 ### Requirement: plan_check fails a scenario or a spec line that does not match the deltas
 
 `plan_check.py` SHALL fail a scenario under an ADDED or MODIFIED requirement of an open
 change that no `Scenarios:` field and no `Manual checks:` line of that change names. It
-SHALL fail a name in those fields that no delta holds. It SHALL fail two scenarios with
-the same name in one capability. It SHALL fail a requirement in the deltas that the
-`Specs:` line does not name, and a name in that line that no delta holds.
+SHALL fail a name in those fields that no delta holds. It SHALL fail a requirement in the
+deltas that the `Specs:` line does not name, and a name in that line that no delta holds.
 
 #### Scenario: Plan check fails a scenario that no field names
 
@@ -369,11 +412,6 @@ the same name in one capability. It SHALL fail a requirement in the deltas that 
   delta holds
 - **THEN** `plan_check.py` exits 1 and the output names the scenario
 
-#### Scenario: Plan check fails a duplicate scenario name
-
-- **WHEN** two scenarios in one capability have the same name
-- **THEN** `plan_check.py` exits 1 and the output names the scenario and the capability
-
 #### Scenario: Plan check fails a requirement missing from the Specs line
 
 - **WHEN** a delta holds a requirement that the `Specs:` line does not name
@@ -383,6 +421,36 @@ the same name in one capability. It SHALL fail a requirement in the deltas that 
 
 - **WHEN** the `Specs:` line names a requirement that no delta holds
 - **THEN** `plan_check.py` exits 1 and the output names the requirement
+
+### Requirement: plan_check fails a scenario name that repeats in the repository
+
+A scenario name SHALL be unique in the repository, across all capabilities, because a tag
+names a scenario by its name. `plan_check.py` SHALL fail a scenario name of an open
+change that repeats in the deltas of that change, in the deltas of another open change of
+the plan, or in `openspec/specs/` of the checkout that holds the change. A scenario of a
+requirement that the change modifies or removes does not count as a repeat.
+
+#### Scenario: Plan check fails a duplicate scenario name
+
+- **WHEN** two scenarios in the deltas of one change have the same name
+- **THEN** `plan_check.py` exits 1 and the output names the scenario
+
+#### Scenario: Plan check fails a scenario name that a main spec holds
+
+- **WHEN** an ADDED requirement of an open change holds a scenario whose name a scenario
+  of another capability in `openspec/specs/` holds
+- **THEN** `plan_check.py` exits 1 and the output names the scenario
+
+#### Scenario: Plan check fails a scenario name that two open changes hold
+
+- **WHEN** two open changes of the plan each add a scenario with the same name
+- **THEN** `plan_check.py` exits 1 and the output names the scenario
+
+#### Scenario: Plan check accepts the scenario names of a modified requirement
+
+- **WHEN** a MODIFIED requirement keeps a scenario name that `openspec/specs/` holds
+  under that requirement
+- **THEN** `plan_check.py` reports no repeat for that scenario
 
 ### Requirement: plan_check checks evidence, skip_specs and validation
 

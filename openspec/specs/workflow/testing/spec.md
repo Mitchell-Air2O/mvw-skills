@@ -12,8 +12,8 @@ It also covers the test guide that each project keeps and the framework's own py
 
 Each automated test SHALL carry one tag line for each scenario that it proves, in a comment
 right above the test: `spec: <capability> / <Scenario name>`. The tests SHALL be grouped by
-capability, with one test for each scenario. A scenario name SHALL be unique in its
-capability.
+capability, with one test for each scenario. A scenario name SHALL be unique in the
+repository, across all capabilities.
 
 #### Scenario: Test carries a tag line
 
@@ -24,6 +24,11 @@ capability.
 
 - **WHEN** a scenario has an automated proof
 - **THEN** one test proves it, in the folder of its capability
+
+#### Scenario: Specs hold no repeated scenario name
+
+- **WHEN** a test lists the scenario names of every spec in `openspec/specs/`
+- **THEN** each name occurs one time
 
 ### Requirement: The testing skill holds the test rules
 
@@ -185,7 +190,8 @@ failure.
 
 mvw-skills SHALL test its scripts with pytest in `tests/`, and `requirements-dev.txt` SHALL
 pin the pytest version. The tests SHALL be in one folder for each capability, as
-`tests/<capability>/test_<script>.py`, and each test SHALL carry the tag of its scenario. A
+`tests/<capability>/test_<subject>.py`, where the subject is a script or the repository
+layout, and each test SHALL carry the tag of its scenario. A
 scenario that only the behavior of a skill text proves SHALL get a manual check in
 `tests/MANUAL_CHECKS.md`. `tests/README.md` SHALL be the test guide of mvw-skills.
 

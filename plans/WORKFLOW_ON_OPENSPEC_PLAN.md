@@ -2,13 +2,12 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 15 done (see `## Stages`). Review 1 done; fix stage 15 done (see
+Stages 1 to 16 done (see `## Stages`). Review 1 done; fix stage 15 done (see
 `## Review results`).
 
-**Next step:** The owner decides the open items of review 1: D4, D5, D7, R1 with the
-one-command question, R5, R7 and R12 (see `## Review results`, "Answers"). Then the
-builder runs the test stage (R6, P4 and each approved test), makes task 38 (D1) and the
-other approved fixes, and asks the close-out question. The builder follows the builder skill at
+**Next step:** Stage 17, the test stage of fix tasks 39 to 45 (see `## Review results`,
+"Answers to the open items"), then stages 18 and 19, every check, and the close-out
+question. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1385,7 +1384,8 @@ because this session has no `workflow:worker` agent type.
 | 12 | 14 | worker: Sonnet, low | done 2026-12-11: `fa89867`; worker 65k |
 | 13 | 15, 16 | builder | done 2026-12-11: outside the repository, no commit |
 | 14 | 17 | builder | done 2026-12-11: `14cad32` |
-| 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `STAGE15`; worker 127k |
+| 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `2ed7589`; worker 127k |
+| 16 | specs of 39 to 45 | builder | done 2026-12-11: `STAGE16` |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1875,3 +1875,55 @@ test stage, because the P4 test must fail first.
 - Verify: `openspec validate --specs --strict` 6 passed; `spec_coverage.py --all tests`
   "172 scenarios, 0 with no proof, 0 stray tags", exit 0; `python -m pytest` 76 passed;
   no new line over 93 columns; no test file changed except `tests/MANUAL_CHECKS.md`.
+
+### Answers to the open items, and fix tasks 39 to 45
+
+Answers, 2026-12-11 (owner): D4 a, D5 a ("yes scenario names should be unique across the
+repo"), D7 a, R1 a (two install commands, hooks on `.claude/skills/`, a copy check at
+start; F4 stays), R5 a (drop), R7 a, R12 b (the framework block in this plan, before
+`v0.2.0`).
+
+Facts, 2026-12-11 (builder): two remote installs of one skill, with `--agent claude-code`
+and `--agent codex`, give equal copies (`git diff --no-index` exits 0 in a scratch
+repository). Claude Code reads `AGENTS.md` only when no `CLAUDE.md` is in the working
+folder or above it (code.claude.com/docs/en/memory). So the root `GitHub/CLAUDE.md` hides
+each project's `AGENTS.md` from Claude Code today. Only one scenario name repeated across
+capabilities: "Plan holds no gopher answer" (planner and gopher); the planner's one is
+now "Planner keeps gopher answers out of the plan".
+
+- Task 39 (Source: D4): the builder gives each worker and test-worker call the
+  description "Stage N: <what>"; `session_digest.py` takes a subagent as a worker when
+  its call description starts with "Stage ".
+- Task 40 (Source: D5, owner: "scenario names should be unique across the repo"):
+  `plan_check.py` fails a scenario name of an open change that repeats in that change,
+  in another open change, or in `openspec/specs/`, except under a requirement that the
+  change modifies or removes. The testing spec makes names unique in the repository.
+- Task 41 (Source: D7): pytest tests replace the six layout manual checks.
+- Task 42 (Source: R1): the hooks run the scripts in `.claude/skills/builder/scripts/`;
+  the planner and the builder compare the two installed copies of each mvw skill at
+  start and stop on a difference.
+- Task 43 (Source: R7): a scenario and a test for each of the six unproved checks of
+  `plan_check.py`. Their tests pass at once, because the code exists.
+- Task 44 (Source: R12, owner: "The agents and claude files should be included in the
+  mvw framework repo ... They shouldn't replace any existing agent files in a project,
+  but be appended"): `skills/planner/agents-block.md` holds the framework's agent
+  instructions; `skills/planner/scripts/agents_block.py` appends it to a project's
+  `AGENTS.md` between markers, or updates the text between them, and warns about a
+  `CLAUDE.md` that hides `AGENTS.md`; the planner and the builder run it at start;
+  mvw-skills's own `AGENTS.md` gets the block; then the builder deletes
+  `GitHub/AGENTS.md` and `GitHub/CLAUDE.md`.
+- Task 45 (Source: R6, P4): the test of "Plan check fails skip_specs" asserts the
+  `skip_specs` failure line; a test fails on "Decision N" in the skill texts.
+
+Stages:
+- 16 (builder): the specs of tasks 39 to 45 (22 new scenarios, one renamed).
+- 17 (test worker: Sonnet, medium): the tests of tasks 39 to 45, and the manual checks.
+  Expected to pass at once: the tests of tasks 41 and 43, the R6 assert, "Specs hold no
+  repeated scenario name", and "Plan check accepts the scenario names of a modified
+  requirement".
+- 18 (worker: Sonnet, medium): the code and skill text of tasks 39, 40, 42 and 44, and
+  task 38 (D1).
+- 19 (builder, outside the repository): delete `GitHub/AGENTS.md` and `GitHub/CLAUDE.md`.
+- 2026-12-11, stage 16 (builder): done. `openspec validate --specs --strict` 6 passed;
+  `spec_coverage.py --all tests` "194 scenarios, 22 with no proof, 0 stray tags", as
+  planned until stage 17.

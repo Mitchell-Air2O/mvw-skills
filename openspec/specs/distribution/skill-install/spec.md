@@ -105,6 +105,102 @@ The mvw skill folders SHALL stay after `openspec update`.
 - **THEN** git prints the path, because the installed copies are build output
 - **AND** `git check-ignore .claude/skills/openspec-propose/SKILL.md` prints nothing
 
+### Requirement: The start check stops on installed copies that differ
+
+At start, the planner and the builder SHALL compare `.agents/skills/<name>/` with
+`.claude/skills/<name>/` for each mvw skill, with
+`git diff --no-index --quiet .agents/skills/<name> .claude/skills/<name>`. If a pair
+differs, they MUST stop and tell the owner to run the two install commands.
+
+#### Scenario: Start check stops on copies that differ
+
+- **WHEN** one file of `.claude/skills/builder/` differs from its copy in
+  `.agents/skills/builder/`
+- **THEN** the planner and the builder stop at start and name the two install commands
+
+### Requirement: The skill texts state each rule in place
+
+The skill texts and the prompt files SHALL state each rule in place. They MUST NOT cite a
+decision of a plan by number ("Decision N"), because each project plan numbers its own
+decisions. The one exception is the example plan in the planner skill.
+
+#### Scenario: Skill texts cite no plan decision
+
+- **WHEN** a test searches `skills/*/SKILL.md` and `skills/*/agents/*.md` for "Decision"
+  and a number
+- **THEN** it finds only the example plan line of the planner skill
+
+### Requirement: The start check adds the framework block to AGENTS.md
+
+At start, the planner and the builder SHALL run
+`python3 .agents/skills/planner/scripts/agents_block.py`. When it changes `AGENTS.md`,
+they SHALL tell the owner to commit it. The block holds the framework's agent
+instructions from `skills/planner/agents-block.md`, so a project gets them with the
+skills, and the project's own text stays.
+
+#### Scenario: Start check adds the framework block
+
+- **WHEN** the planner starts in a project whose `AGENTS.md` has no mvw-skills block
+- **THEN** it runs `agents_block.py`, and `AGENTS.md` holds the block
+- **AND** the planner tells the owner to commit `AGENTS.md`
+
+### Requirement: agents_block.py adds or updates the block and nothing else
+
+`agents_block.py [<project folder>] [--block <file>]` SHALL put the block between the
+lines `<!-- mvw-skills:start -->` and `<!-- mvw-skills:end -->` of `AGENTS.md`. It SHALL
+append the block when there is none, create `AGENTS.md` when there is none, replace only
+the text between the markers when it differs, and write nothing when it is the same. It
+SHALL keep the line endings of the file and MUST NOT change text outside the markers.
+
+#### Scenario: Block script appends the block to an AGENTS.md without one
+
+- **WHEN** `AGENTS.md` holds project text and no markers
+- **THEN** the file ends with the block between the markers, after one blank line
+- **AND** the project text before it has the same bytes
+- **AND** the script prints "AGENTS.md: added the mvw-skills block" and exits 0
+
+#### Scenario: Block script creates AGENTS.md
+
+- **WHEN** the project folder has no `AGENTS.md`
+- **THEN** the script creates it with the block between the markers
+- **AND** it prints "AGENTS.md: created with the mvw-skills block" and exits 0
+
+#### Scenario: Block script replaces an old block
+
+- **WHEN** the text between the markers differs from the block
+- **THEN** only the text between the markers changes
+- **AND** the script prints "AGENTS.md: updated the mvw-skills block" and exits 0
+
+#### Scenario: Block script leaves a current block alone
+
+- **WHEN** the text between the markers is the block
+- **THEN** the script does not write the file
+- **AND** it prints "AGENTS.md: the mvw-skills block is up to date" and exits 0
+
+#### Scenario: Block script keeps the line endings
+
+- **WHEN** `AGENTS.md` uses CRLF line endings
+- **THEN** each line of the written file ends with CRLF
+
+### Requirement: agents_block.py refuses broken markers and warns about a hiding CLAUDE.md
+
+`agents_block.py` MUST exit 1 and write nothing when `AGENTS.md` holds one marker without
+the other, or a marker more than one time. It SHALL print a warning for each `CLAUDE.md`
+in the project folder or above it that holds no line `@AGENTS.md`, because Claude Code
+then does not read `AGENTS.md`. The warning does not change the exit code.
+
+#### Scenario: Block script refuses broken markers
+
+- **WHEN** `AGENTS.md` holds the start marker and no end marker
+- **THEN** the script exits 1, prints a line that starts with
+  "AGENTS.md: broken mvw-skills markers", and does not write the file
+
+#### Scenario: Block script warns about a CLAUDE.md that hides AGENTS.md
+
+- **WHEN** the project folder holds a `CLAUDE.md` with no line `@AGENTS.md`
+- **THEN** the script prints a line that starts with "WARNING:" and names that file
+- **AND** it still writes the block and exits 0
+
 ### Requirement: The skills check for a newer release at start
 
 The planner and the builder SHALL run `gh skill update --dry-run` at start. If a newer
