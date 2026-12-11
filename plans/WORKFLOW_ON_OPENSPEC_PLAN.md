@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 and 2 of 14 done (see `## Stages`).
+Stages 1, 2, 3, 4 and 7 of 14 done (see `## Stages`).
 
-**Next step:** Stages 3 and 4 (task 5, two test workers). The builder follows the builder skill at
+**Next step:** Stages 5 and 6 (tasks 6 and 7), in parallel. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1368,12 +1368,12 @@ because this session has no `workflow:worker` agent type.
 | Stage | Tasks | Made by | Status |
 |---|---|---|---|
 | 1 | 1, 2 | builder | done 2026-12-11: `f7f21a6`, `33dd797`, `524b381` |
-| 2 | 3, 4 | worker: Sonnet, medium | done 2026-12-11: `SPECS`, `SETUP`; worker 135k |
-| 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | |
-| 4 | 5: `test_stash_guard.py`, `test_context_report.py`, `test_session_digest.py`, `tests/MANUAL_CHECKS.md` | test worker: Sonnet, medium | |
+| 2 | 3, 4 | worker: Sonnet, medium | done 2026-12-11: `718552b`, `b7a4811`; worker 135k |
+| 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | done 2026-12-11: `STAGE3`; worker 118k |
+| 4 | 5: `test_stash_guard.py`, `test_context_report.py`, `test_session_digest.py`, `tests/MANUAL_CHECKS.md` | test worker: Sonnet, medium | done 2026-12-11: `eb68b6c`; worker 99k |
 | 5 | 6 | worker: Sonnet, medium | |
 | 6 | 7 | worker: Sonnet, medium | |
-| 7 | 8, 9 | worker: Sonnet, medium | |
+| 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
 | 8 | 10 | worker: Sonnet, medium | |
 | 9 | 11 | worker: Sonnet, medium | |
 | 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | |
@@ -1383,8 +1383,9 @@ because this session has no `workflow:worker` agent type.
 | 14 | 17 | builder | |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
-all five test files and the manual checks is above the sizing target. Stages 5, 6 and 7
-run at the same time: none depends on another, and they change separate files.
+all five test files and the manual checks is above the sizing target. Stage 7 depends
+only on task 2, so it runs at the same time as stages 3 and 4. Stages 5 and 6 run at the
+same time. Parallel stages change separate files.
 
 ### Stage 1 (tasks 1 and 2), 2026-12-11
 
@@ -1453,3 +1454,40 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
     exit 1). `stash_guard.py` passes such input. No scenario covers it.
   - The `stash_guard.py` docstring says that `hooks/hooks.json` registers it. Task 11
     (the hooks move to the builder frontmatter) fixes the docstring.
+
+### Stage 7 (tasks 8 and 9), results, 2026-12-11
+
+- Verify: `rg -n "^name: gopher" skills/gopher/SKILL.md` prints line 2; `rg -n "\brg\b"
+  skills/gopher/SKILL.md` finds the search rules (section 5); `rg -n "40 lines"
+  skills/gopher` prints nothing; `rg -n "^name: design-principles"` prints line 2;
+  `rg -c "^## " skills/design-principles/SKILL.md` prints 13 (12 principles and "Who reads
+  this skill, and why"); the grep for firmware terms prints nothing.
+
+### Stage 4 (task 5, second half), results, 2026-12-11
+
+- Verify: `python -m pytest tests/workflow/builder tests/workflow/reviewer` prints `36
+  passed, 1 warning`; `rg -c "# spec: "` counts 11 (`test_stash_guard.py`), 10
+  (`test_context_report.py`) and 15 (`test_session_digest.py`); `rg -c "^spec: "
+  tests/MANUAL_CHECKS.md` prints 86, one per scenario that no script requirement holds.
+- The test worker found that "Command line counts a request once" claimed more than the
+  script does: `context_report.py` counts the context of a request one time, but counts
+  the `tool_use` blocks of every entry. The builder narrowed the scenario and its
+  requirement to the context count, which the test proves. Behavior is unchanged.
+
+### Stage 3 (task 5, first half), results, 2026-12-11
+
+- Verify: `python -m pytest tests/workflow/planner tests/workflow/testing` prints `36
+  failed, 4 passed`, with no fixture error; each failure is an assert (the 12
+  `spec_coverage.py` tests fail on the missing script). `rg -c "spec: "` counts 24
+  (`test_plan_check.py`) and 12 (`test_spec_coverage.py`), one tag per scenario, checked
+  against the spec by a script.
+- Deviation (Decision 28): four new tests pass before stage 6, because the old
+  `plan_check.py` checks only `Checked:` blocks and exits 0 on all else: "Plan check passes
+  a good plan", "Plan check counts an archived change as present", "Plan check finds a
+  change folder in the main checkout", and the plan variant of "Plan check fails a Checked
+  block with no evidence". The tests are right; the behavior they prove is new or kept.
+- Notes for stage 6: the duplicate-scenario check must run within one change, not across
+  changes, because a `MODIFIED` delta repeats the scenarios of an earlier change ("Plan
+  check notes a shared requirement"). `openspec validate --strict` also fails on
+  `skip_specs`, so that test asserts only the change name. The tests run `plan_check.py`
+  from a folder outside the repository.
