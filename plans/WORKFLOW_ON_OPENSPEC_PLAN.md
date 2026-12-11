@@ -2,10 +2,11 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 14 of 14 done (see `## Stages`). The review of the branch is next.
+Stages 1 to 14 of 14 done (see `## Stages`). Review 1 done (see `## Review results`).
 
-**Next step:** The review of the whole branch (builder skill, section 7), then the
-close-out question to the owner. The builder follows the builder skill at
+**Next step:** The owner answers the findings of review 1 by ID (fix, defer or drop;
+P#: approve or decline). Then the builder makes the fixes, opens an issue for each
+approved P# (Decision 12), and asks the close-out question. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1381,7 +1382,7 @@ because this session has no `workflow:worker` agent type.
 | 11 | 13 | builder | done 2026-12-11: `e0b2bde` |
 | 12 | 14 | worker: Sonnet, low | done 2026-12-11: `fa89867`; worker 65k |
 | 13 | 15, 16 | builder | done 2026-12-11: outside the repository, no commit |
-| 14 | 17 | builder | done 2026-12-11: `STAGE14` |
+| 14 | 17 | builder | done 2026-12-11: `14cad32` |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1649,3 +1650,136 @@ copy of each edited file before the edit (session scratchpad: `CLAUDE.md.before`
   with no proof, 0 stray tags" and exits 0; `python -m pytest` prints "76 passed, 1
   warning" (the warning comes from the globally installed `anyio` pytest plugin);
   `openspec validate --specs --strict` prints "6 passed, 0 failed".
+
+## Review results
+
+Review 1, 2026-12-11: the old reviewer skill (`plugins/workflow/skills/reviewer/SKILL.md`
+on `main`), read-only agent on Opus at effort high, range `main...workflow-on-openspec`
+at `14cad32`, and the stage 13 edits outside the repository. The builder checked each D#
+and R# with a tool: each one holds. R6 holds by reading the test; the builder did not
+rerun it with the check removed. The checks of the reviewer: pytest 76 passed,
+`spec_coverage.py --all tests` 158 scenarios with 0 unproved and 0 stray tags,
+`openspec validate --specs --strict` 6 passed, `py_compile` clean.
+
+### Defects
+
+- D1: The skill texts cite decisions of this plan by number ("Decision 3", 4, 6, 27,
+  29, 31). In a project plan those numbers point at unrelated decisions.
+  `skills/builder/SKILL.md:51,76,300,344,348,357,369,378`, `skills/reviewer/SKILL.md:80`.
+- D2: After the merge of the last group, the builder appends `Merged:` and updates the
+  status block, but the plan is already in `plans/archive/` on `main` and no step
+  commits that edit. `skills/builder/SKILL.md:361-372,395-403`. The archived plan never
+  records the final merge.
+- D3: The resume step sends the builder to "section 10" (Group check and merge) to free
+  a branch; the switch rule is in section 11. `skills/builder/SKILL.md:53-54`.
+- D4: `session_digest.py` finds workers only by a `subagent_type` or `agentType` that
+  ends in "worker", but every worker now starts as `general-purpose`.
+  `skills/reviewer/scripts/session_digest.py:196,356`;
+  `openspec/specs/workflow/reviewer/spec.md:186-187`. The retro gets no stage-size data.
+- D5: `plan_check.py` checks duplicate scenario names only inside the deltas of one
+  change, not against `openspec/specs/<capability>/spec.md` (Decision 23: "unique in its
+  capability"). `skills/planner/scripts/plan_check.py:349-357`. One tag can then prove
+  two scenarios (`spec_coverage.py:176`).
+- D6: No procedure tells the worker, the reviewer or the builder to read the `testing`
+  skill (Decision 33), so no session checks that a test asserts its scenario.
+  `skills/reviewer/SKILL.md:55-93`, `skills/builder/agents/worker.md:1-5`,
+  `skills/testing/SKILL.md:20-21`.
+- D7: Six repository-layout scenarios that pytest can prove are manual checks, against
+  Decision 34. `tests/MANUAL_CHECKS.md:243,252,255,270,273,279`.
+
+### Contract risks
+
+- R1: The hook commands point into `.agents/skills/builder/scripts/`, not the
+  `.claude/skills/` copy that Claude Code loads; a missing script exits 2, which blocks
+  every Bash call. `skills/builder/SKILL.md:10,16`.
+- R2: In mvw-skills, a new builder worktree has no installed copies (`.gitignore:3-4`),
+  and no step says to install them there. `README.md:96-105`, `AGENTS.md`,
+  `skills/builder/SKILL.md:79`.
+- R3: After a compaction, the builder re-reads only the status block and the active
+  change, not the test guide and the project values that each brief needs.
+  `skills/builder/SKILL.md:380-381` against `:63-65,179-181`.
+- R4: The resume search looks only in the main checkout and the listed worktrees; a
+  plan on an unmerged branch with no worktree is not found. `skills/builder/SKILL.md:41-47`.
+- R5: `plan_check.py` takes any `- N.M ` item under a change subsection as a build
+  entry, and a fix task gets a `tasks.md` checkbox with no full build entry; a fix test
+  task also fails "test task first". `plan_check.py:56,250-253,426-431`;
+  `skills/builder/SKILL.md:151-154,333-338`.
+- R6: The test of "Plan check fails skip_specs" passes without the `skip_specs` check,
+  because `openspec validate --strict` also fails and names the change.
+  `tests/workflow/planner/test_plan_check.py:630`.
+- R7: Several `plan_check.py` checks have no scenario and no test (table columns, the
+  `Depends on` form, change-name backticks, no `tasks.md`, no build subsection, a task
+  line with no ID). `plan_check.py:151-152,166-172,361-362,406-407,414-415`.
+- R8: The builder passes no base branch to the reviewer; a later change of a group is
+  then reviewed against `main` and repeats the earlier change's diff.
+  `skills/builder/SKILL.md:319`; `skills/reviewer/SKILL.md:62-63`.
+- R9: A spec-audit report has no destination, and the baseline step "the reviewer's
+  spec audit" has no builder step. `skills/reviewer/SKILL.md:110-125,163-177`;
+  `skills/planner/SKILL.md:123`.
+- R10: The builder rechecks only V# and R# with a tool; a G# passes unchecked.
+  `skills/builder/SKILL.md:321-322`.
+- R11: `spec_coverage.py` does not run again after the fix stages and before the
+  archive. `skills/builder/SKILL.md:325-352`.
+- R12: The root `GitHub/AGENTS.md:23-29` sends "start work on a change" to the
+  `openspec` skill, while the new global `## Plans` sends planning to the planner skill.
+- R13: `worker.md:18` hard-codes test files as `tests/**`; test paths come from each
+  project's test guide.
+- R14: The gopher's read-only limit rests only on its prompt, because a
+  `general-purpose` agent has edit tools. `skills/gopher/SKILL.md:39,67-72`.
+- R15: `context_report.py` raises a traceback on stdin that is not JSON.
+  `skills/builder/scripts/context_report.py:131`.
+
+### Cosmetic
+
+- C1: The skill-install spec still says "one `gh skill` command".
+  `openspec/specs/distribution/skill-install/spec.md:6,113`.
+- C2: "Section 5 sizes it" points at "Model and effort"; sizing is in section 3.
+  `skills/builder/SKILL.md:95`.
+- C3: `GitHub/AGENTS.md:27` gives `openspec init --scope project` without `--tools`.
+- C4: `skills/testing/SKILL.md:112` uses `python`; the builder and the reviewer use
+  `python3`.
+- C5: `skills/planner/SKILL.md:259` is 123 columns (the builder's rewrap in stage 14);
+  `tests/MANUAL_CHECKS.md` has 82 lines over 90 columns.
+- C6: `skills/builder/agents/test-worker.md:43` forbids `git stash`, then forbids a stash
+  with no message.
+
+### Follow-ups
+
+- F8 (reviewer F1): The new global `## Plans` text in `~/.claude/CLAUDE.md` has no
+  fallback for a project with no planner skill or no OpenSpec (plan F1, F2). The text
+  matches Decision 20 as approved.
+
+### Proposals
+
+- P1 (framework, `skills/planner/SKILL.md` section 8): add this bullet: "When a decision
+  prescribes a command, run that exact command, with every flag, and quote its output in
+  the `Checked:` line. Run it in a scratch repository if it changes state. A run of a
+  variant does not prove the command." Evidence: Decision 2's `Checked:` line ran two
+  single-agent installs; the four-flag command wrote only `.agents/skills/` (stage 11).
+- P2 (framework, `skills/builder/SKILL.md:107-108,123`): change "about 27k tokens plus
+  about 2.5 times" to "about 50k tokens plus about 2.5 times", and "A worker starts at
+  about 25k tokens" to "A worker starts at about 48k tokens". Evidence: all 12 subagents
+  of the builder session start at 47k to 51k.
+- P3 (framework, `skills/builder/SKILL.md:125-127`): add "Before you start two workers
+  at the same time, add their estimates and subtract one start cost. If the sum fits the
+  target, join the two stages." Evidence: stages 5 and 6 ran in parallel at 83k and 90k;
+  as one stage they come to about 125k.
+- P4 (framework, `tests/` and a new scenario in `distribution/skill-install`): add a
+  pytest that fails on `Decision \d+` in `skills/*/SKILL.md` and `skills/*/agents/*.md`,
+  except the planner's example line ``Read: `design.md` Decision 2.``. Evidence: D1.
+- P5 (framework, `skills/planner/SKILL.md` section 10): add "After a compaction, run
+  `rg -n '^#{2,3} ' <plan>` and read only the sections that the next step needs. Do not
+  read the whole plan." Evidence: the planner's two largest tool results were full plan
+  reads of 57,770 and 42,637 characters; the builder read the plan in full three times.
+
+### Assumptions and own decisions of the reviewer
+
+- Assumption: Claude Code treats exit 2 from a PreToolUse hook as a refusal, and
+  `$CLAUDE_PROJECT_DIR` is the worktree in a worktree session (R1, R2).
+- Own decision: D7 is a defect against Decision 34, not a proposal. C1 is cosmetic,
+  because the requirement text and every skill agree with the two-command form.
+- Own decision: the stage 5 findings (search skips only at the root; a trailing `-->`
+  is stripped) match the spec, and the stage 12 finding (Decisions 2, 15 and 21 show one
+  command) is recorded by the stage 11 entry, so neither is reported.
+
+Answers: pending (the owner answers by ID).
