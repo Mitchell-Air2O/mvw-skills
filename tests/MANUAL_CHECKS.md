@@ -6,3 +6,278 @@ the person sees.
 
 Each check carries a tag line with the scenario that it proves:
 `spec: <capability> / <Scenario name>`. `spec_coverage.py` lists the check as `manual`.
+
+## planner
+
+spec: workflow/planner / Planner writes a change with the CLI
+Check: In a planner session, ask the planner to plan a piece of work. You see `openspec new change` for each change folder, and no call of the `openspec-propose` skill.
+
+spec: workflow/planner / Planner asks before it initializes OpenSpec
+Check: In a project where `openspec list --json` reports `"root": null`, start a planner session. The planner asks you before it runs `openspec init`.
+
+spec: workflow/planner / Planner lists the open decisions and stops
+Check: Ask the planner to plan work that has open decisions. You see one numbered block of decisions, and the planner stops until you answer.
+
+spec: workflow/planner / Change folder keeps the default form
+Check: Let the planner write a change folder. `openspec/config.yaml` names `schema: spec-driven`. The folder holds `proposal.md`, `design.md`, `tasks.md` and a delta spec. The `.openspec.yaml` does not set `skip_specs`.
+
+spec: workflow/planner / Design decision names its evidence and principles
+Check: Read a decision in the `design.md` that the planner writes. It has a `Checked:` or an `Assumption:` line. It names the design principles that it applies or breaks.
+
+spec: workflow/planner / Design decision records the rejected alternatives
+Check: Make the planner reject an alternative. You see the alternative and the reason under the decision that rejected it.
+
+spec: workflow/planner / Plan layout puts the status block under the title
+Check: Open a plan that the planner writes. The status line, the changes table and the next-step line come before the first `## ` heading.
+
+spec: workflow/planner / Plan holds the fixed sections
+Check: Open a plan that the planner writes. It holds `## Why`, `## Changes`, `## Decisions`, `## Build` and `## Sessions`, in that order.
+
+spec: workflow/planner / Plan holds no gopher answer
+Check: Let the planner use a gopher in its research. Then read the plan. It holds no gopher answer and no session memory.
+
+spec: workflow/planner / Planner states the flow test of a group
+Check: Plan a group of more than one change. The paragraph of the group in `## Changes` names a flow test, or gives the reason for none.
+
+spec: workflow/planner / Planner puts the flow scenario in the last change
+Check: Plan a group that has a flow test. The flow scenario is in the delta of the last change of the group.
+
+spec: workflow/planner / Planner writes deltas against the specs after earlier changes
+Check: Plan two changes where the later change amends a requirement that the earlier change adds. The later delta holds the full text of the requirement as the earlier change leaves it.
+
+spec: workflow/planner / Build entry has the required fields
+Check: Read a build entry of a plan. It starts with its task ID. It holds `Files:`, `Requirement:` and `Behavior change:`.
+
+spec: workflow/planner / Test task comes first in its group
+Check: Read a task group of `tasks.md` that has a test task. The test task comes before the other tasks of the group.
+
+spec: workflow/planner / Specs line lists each requirement of the deltas
+Check: Read the `Specs:` line of a change. Each requirement of the deltas of the change appears in it with its operation.
+
+spec: workflow/planner / Every scenario has a planned proof
+Check: Read the build entries of a change. Each scenario of an ADDED or MODIFIED requirement is in a `Scenarios:` field or on the `Manual checks:` line.
+
+spec: workflow/planner / Planner takes commands from the test guide
+Check: Read the verify step of a task that the planner writes. It uses a command from the test guide that `AGENTS.md` names.
+
+spec: workflow/planner / Planner asks when the test guide lacks a section
+Check: Plan work in a project whose test guide lacks a section that the plan needs. The planner asks you.
+
+spec: workflow/planner / Planner stops on a missing tool
+Check: Remove a tool that the compatibility list names, then start a planner session. The planner stops and gives the install step from the README.
+
+spec: workflow/planner / Planner reports a different OpenSpec version
+Check: Start a planner session with an OpenSpec CLI that differs from the tested version. The planner tells you the versions and goes on.
+
+spec: workflow/planner / Planner reports a newer release
+Check: Start a planner session while `gh skill update --dry-run` reports a newer release. The planner tells you and goes on.
+
+spec: workflow/planner / Planner checks the plan before approval
+Check: Let the planner finish a plan and its change folders. You see `plan_check.py` run, and each failure fixed, before the planner asks for your approval.
+
+spec: workflow/planner / Baseline change holds only added requirements
+Check: Run `/planner baseline <area>`. Each change of the plan holds only ADDED requirements. A behavior that you do not intend is a separate fix change.
+
+
+## builder
+
+spec: workflow/builder / Builder moves the plan into the worktree
+Check: Start a plan in a builder session. The plan in the worktree equals the original byte for byte, and the original is deleted.
+
+spec: workflow/builder / Builder commits the change folder first
+Check: Start a change in a builder session. The first commit of the branch holds the change folder and the plan update. The builder has run `plan_check.py` and `openspec validate <name> --strict` before it.
+
+spec: workflow/builder / Builder adds the plan in the first commit of the plan
+Check: Let the builder make the first branch of a plan. The first commit of that branch also adds the plan file.
+
+spec: workflow/builder / Builder ticks the task boxes with the stage
+Check: Let a stage land. The checkbox of each task of the stage is ticked in `tasks.md`, and the tick is in the commit of the stage.
+
+spec: workflow/builder / Builder branches inside a group
+Check: Start the second change of a group. Its branch starts from the tip of the branch of the first change.
+
+spec: workflow/builder / Builder runs the group check before it merges
+Check: Let the last change of a group pass its review. You see the build, the full suite and the flow test run. The builder merges the branches in order only after all three pass.
+
+spec: workflow/builder / Builder splits a change into stages by size
+Check: Give the builder a change larger than about 200k tokens. It splits the change into more stages with one worker each, and records the stages under the change in the plan.
+
+spec: workflow/builder / Builder briefs a worker with the rules that apply
+Check: Read a brief that the builder writes. It holds the gopher answers that the stage needs, names the design principles that the stage touches, and names the test commands of the test guide.
+
+spec: workflow/builder / Builder reports a deviation
+Check: Make a worker report a deviation from a spec. The builder records it in the plan under the change and tells you.
+
+spec: workflow/builder / Builder stays silent on a clean stage
+Check: Let a stage land with no error and no deviation. The builder writes no summary of the stage in the chat.
+
+spec: workflow/builder / Test worker proves each new test fails
+Check: Let the test worker finish a test stage. Each new test fails, or does not build for an interface that does not exist yet.
+
+spec: workflow/builder / New test that passes is a deviation
+Check: Let a new test pass before the product code changes. The builder records a deviation in the plan.
+
+spec: workflow/builder / Implementation worker leaves the tests alone
+Check: Let an implementation worker find a test that is wrong. It stops and reports a deviation, and it does not edit the test file.
+
+spec: workflow/builder / Worker runs the tests of its change
+Check: Let a worker finish a stage. It has run the tests of the change and of each capability that its files touch.
+
+spec: workflow/builder / Builder reads the plan after a compaction
+Check: Let the builder session compact. Before the next stage, the builder reads the status block and the active change section of the plan.
+
+spec: workflow/builder / New builder frees a branch in a clean worktree
+Check: Start a new builder session while a clean worktree holds the plan branch. The builder runs `git switch --detach` in that worktree and checks the branch out in its own.
+
+spec: workflow/builder / New builder stops on a dirty worktree
+Check: Start a new builder session while the worktree of the plan branch has uncommitted changes. The builder stops and asks you.
+
+spec: workflow/builder / Builder blocks the archive of an unproved scenario
+Check: Leave a scenario with no test and no manual check, and no owner answer in the plan. The builder does not archive the change.
+
+spec: workflow/builder / Builder archives a reviewed change
+Check: Let a change pass its review with a test or a manual check for every scenario. The builder archives it with "Sync now". `openspec validate --specs --strict` passes before the commit.
+
+spec: workflow/builder / Builder archives the plan with the last branch
+Check: Before the last branch of a plan merges, look at that branch. The plan is in `plans/archive/`.
+
+spec: workflow/builder / Builder frontmatter declares both hooks
+Check: Load the builder skill in Claude Code. Its frontmatter names the PreToolUse hook for `stash_guard.py` and the PostToolUse hook for `context_report.py`.
+
+spec: workflow/builder / Builder stops on a missing tool
+Check: Remove a tool that the compatibility list names, then start a builder session. The builder stops and gives the install step from the README.
+
+spec: workflow/builder / Builder reports a newer release
+Check: Start a builder session while `gh skill update --dry-run` reports a newer release. The builder tells you and goes on.
+
+spec: workflow/builder / Worker reads the named principles
+Check: Give a worker a brief that names design principles. You see the worker read them before its first edit.
+
+
+## reviewer
+
+spec: workflow/reviewer / Finding names its requirement and severity
+Check: Let the reviewer report a V#, a G# or an R#. The finding names a requirement or states "no requirement", and it carries a severity.
+
+spec: workflow/reviewer / Cosmetic finding is a V# or a G#
+Check: Let the reviewer find a cosmetic problem. It reports a V# against a `conventions/` capability at SUGGESTION, or a G#. It does not use C#.
+
+spec: workflow/reviewer / Finding IDs continue across reviews
+Check: Run a second review of one change. The new IDs continue after the highest ID of the first review.
+
+spec: workflow/reviewer / Review reports an unproved scenario
+Check: Make `spec_coverage.py --change <name>` report a scenario with no test and no manual check. The review reports a V# at CRITICAL that names the scenario.
+
+spec: workflow/reviewer / Review reports a tag with no scenario
+Check: Make `spec_coverage.py --change <name>` report a tag that names no scenario. The review reports a V# at WARNING.
+
+spec: workflow/reviewer / Review reports a break with no reason
+Check: Review code that breaks a design principle, where `design.md` gives no reason. The review reports a V# against the capability.
+
+spec: workflow/reviewer / Review reports a comment that hides the code
+Check: Review code with a comment that is long or restates the code. The review reports a V# against `conventions/code-comments`.
+
+spec: workflow/reviewer / Spec audit reports no retro
+Check: Run `/reviewer spec:all`. The report holds V#, G# and R# only, and the reviewer has run `spec_coverage.py --all`.
+
+spec: workflow/reviewer / Reviewer opens an issue for an approved proposal
+Check: Approve a framework P#. The reviewer opens an issue with the label `proposal`. The issue names the ID, the target file, the change text and the evidence.
+
+spec: workflow/reviewer / Reviewer opens no issue for a declined proposal
+Check: Decline a framework P#. The reviewer opens no issue, and the plan records your answer.
+
+
+## gopher
+
+spec: workflow/gopher / Gopher changes no file
+Check: Send the gopher a question, then run `git status`. The gopher has edited no file.
+
+spec: workflow/gopher / Caller runs the gopher on a small model
+Check: Start a gopher from a caller. The call sets the model to Haiku and the effort to low.
+
+spec: workflow/gopher / Gopher answers in the requested form
+Check: Ask the gopher for a list of `file:line`. The answer is a list of `file:line` pointers with no other prose.
+
+spec: workflow/gopher / Gopher quotes only the proof
+Check: Ask the gopher for a fact. It quotes only the lines that prove the fact.
+
+spec: workflow/gopher / Worker searches itself for a known place
+Check: Give a worker a task where it knows the file and the function. It searches with `rg` and a ranged read, and calls no gopher.
+
+spec: workflow/gopher / Worker calls a gopher for an unknown place
+Check: Give a worker a task that needs more than about three searches in unknown places. The worker calls a gopher.
+
+spec: workflow/gopher / Plan holds no gopher answer
+Check: Let a gopher answer the builder. The builder writes no part of the answer into the plan.
+
+
+## testing
+
+spec: workflow/testing / Test carries a tag line
+Check: Let a test worker write a test for a scenario. A comment right above the test holds `spec: <capability> / <Scenario name>`.
+
+spec: workflow/testing / One test proves one scenario
+Check: Look at a scenario that has an automated proof. One test proves it, in the folder of its capability.
+
+spec: workflow/testing / Defect fix starts with a failing test
+Check: Let a fix bring code back to its specified behavior. The fix starts with the failing test of the scenario that it adds.
+
+spec: workflow/testing / Test asserts only what a caller sees
+Check: Read the asserts that a test worker writes from the THEN clauses. They read the output, the exit code or a public result, and no private field.
+
+spec: workflow/testing / Guide holds the required sections
+Check: Write a project test guide from the template. It holds `## Commands`, the test levels, the test paths and the manual check document.
+
+spec: workflow/testing / Commands come from the guide
+Check: Let the planner or the builder need a test command. It takes the command from the guide that the "Test guide" row names.
+
+spec: workflow/testing / Manual check carries a tag
+Check: Look at a scenario that has a manual check. The check is a step in the manual check document with a `spec:` tag line.
+
+spec: workflow/testing / Change archives with open manual checks
+Check: Archive a change that has a manual check that you have not run. The change archives, and the merge commit names the open manual check.
+
+spec: workflow/testing / Test worker writes the flow test first
+Check: Let the last change of a group hold a flow scenario. The test worker of that change writes the flow test in its test stage.
+
+spec: workflow/testing / Pytest tests sit in the capability folder
+Check: Find a test that proves a scenario of `workflow/planner`. The test file is under `tests/workflow/planner/`.
+
+spec: workflow/testing / Skill-text scenario gets a manual check
+Check: Look at a scenario that only a skill text proves. `tests/MANUAL_CHECKS.md` holds a step with the tag of that scenario.
+
+
+## skill-install
+
+spec: distribution/skill-install / Skills sit under skills
+Check: List `skills/*/SKILL.md`. The list holds the six skills.
+
+spec: distribution/skill-install / Repository holds no plugin files
+Check: Look for `.claude-plugin/` and `plugins/` in the repository. Neither one exists.
+
+spec: distribution/skill-install / Install writes both skill folders
+Check: Run the install command in a project. Each skill is in `.agents/skills/<name>/` and in `.claude/skills/<name>/`, and the two copies of a file have the same bytes.
+
+spec: distribution/skill-install / Update takes the newest release
+Check: After a new release, run the install command in a project. The installed skills match the newest release tag.
+
+spec: distribution/skill-install / Merged plan has a release tag
+Check: Let the builder merge the last branch of a plan into `main`. The builder pushes `main` and creates a release tag with release notes.
+
+spec: distribution/skill-install / Skill holds only two agent-specific sections
+Check: Search a skill for agent-specific text. The text is only in an "In Claude Code" section or an "In other tools" section.
+
+spec: distribution/skill-install / Scripts sit in the skill that runs them
+Check: List `skills/*/scripts/`. Each of the five scripts is in the folder of the skill that runs it.
+
+spec: distribution/skill-install / Prompt files live in the skill folders
+Check: List the prompt files. They are `skills/builder/agents/worker.md`, `skills/builder/agents/test-worker.md`, `skills/reviewer/agents/reviewer.md` and `skills/gopher/agents/gopher.md`.
+
+spec: distribution/skill-install / OpenSpec skills are in the project
+Check: Run the init command in a project. `.agents/skills/openspec-*` exists in the project.
+
+spec: distribution/skill-install / Installed mvw skills are not tracked in mvw-skills
+Check: In mvw-skills, run `git check-ignore .claude/skills/planner/SKILL.md`. Git prints the path. Then run it for `.claude/skills/openspec-propose/SKILL.md`. Git prints nothing.
+
+spec: distribution/skill-install / Newer release does not stop a session
+Check: Start a planner or builder session while a newer release exists. The session tells you and goes on.

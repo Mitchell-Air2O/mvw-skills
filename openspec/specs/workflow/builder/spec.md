@@ -345,8 +345,8 @@ part, and SHALL print nothing for a response with no usage.
 
 `context_report.py --session SESSION_ID --agent AGENT_ID [--projects-dir DIR]` SHALL print
 the same line from the transcripts of a subagent that ran in the background. It SHALL read
-the largest copy of the session's transcript. It SHALL count a request one time by its
-message ID. It SHALL exit 1 with an error text for a missing projects folder, a missing
+the largest copy of the session's transcript. It SHALL count the context of a request one
+time by its message ID. It SHALL exit 1 with an error text for a missing projects folder, a missing
 session transcript, a missing agent transcript, and an agent transcript with no request
 that holds usage.
 
@@ -359,7 +359,7 @@ that holds usage.
 #### Scenario: Command line counts a request once
 
 - **WHEN** the agent transcript holds two entries with the same message ID
-- **THEN** the tool-call count and the context count that request one time
+- **THEN** the context of that request counts one time
 
 #### Scenario: Command line fails on a missing projects folder
 
