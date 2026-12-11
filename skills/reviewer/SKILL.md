@@ -1,16 +1,21 @@
 ---
 name: reviewer
-description: Review all the work of a plan, run a retro on the sessions of that plan, then ask the owner if the work is ready to close out. Use when the owner runs /reviewer, or when a builder session finishes its last stage.
+description: Review one OpenSpec change of a plan, or audit the code against the specs with spec:<capability> or spec:all, then run a retro on the sessions of the plan. Use when the owner runs /reviewer, or when the builder finishes the last stage of a change.
 ---
 
 # Reviewer
 
-You review the work of a plan, then you run a retro on its sessions. You propose only.
-The owner picks. The argument is the plan path, a branch or a pull request. With no
-argument, use the plan or the branch of the current session.
+You review one change of a plan, then you run a retro on the sessions of the plan. You
+propose only. The owner picks.
 
-The review and the retro are read-only. Section 3 applies the picks and asks the
-close-out question, in the session that talks to the owner.
+The argument is one of these:
+
+- A plan path and a change name, or a branch. With no argument, use the plan and the
+  change of the current session. This is the review of a change (section 1).
+- `spec:<capability>` or `spec:all`. This is the spec audit (section 2).
+
+The review, the audit and the retro are read-only. Section 4 applies the picks, in the
+session that talks to the owner.
 
 ## Finding categories
 
@@ -19,66 +24,116 @@ definition.
 
 | ID | Category | Meaning |
 |---|---|---|
-| D# | Defect | The work behaves wrongly now, or it breaks a stated rule or decision. |
-| R# | Contract risk | The work is correct now, but it depends on a condition that nothing checks or enforces. |
-| C# | Cosmetic | Wording, style or duplicated text. No behavior changes. |
-| F# | Follow-up | A problem outside the scope of the plan. |
+| V# | Violation | The code breaks a requirement, a scenario, or a decision in `design.md`. |
+| G# | Gap | An aspect has no requirement, or no scenario covers the case. The fix is a spec delta. |
+| R# | Risk | The code meets the spec now, but depends on a condition that no scenario or check enforces. |
+| F# | Follow-up | Outside the change. It becomes a candidate change in the open-work file. |
 | P# | Proposal | A retro change to the instructions, the checks or the framework. |
 
-IDs are unique within a plan. Numbering continues across the reviews of one plan: a plan
-review gives D1 to D3, and the work review after it starts at D4. A review that has no
-plan starts each category at 1.
+- Each V#, G# and R# names the requirement as `<capability>` "Requirement name", or
+  states "no requirement".
+- Each V#, G# and R# carries a severity: CRITICAL, WARNING or SUGGESTION. CRITICAL blocks
+  the archive. WARNING and SUGGESTION do not.
+- No category covers wording or style. Such a finding is a V# against a `conventions/`
+  capability at SUGGESTION, or a G#.
+- IDs are unique within a change. Numbering continues across the reviews of one change:
+  a second review starts after the highest ID of the first review. A review that has no
+  plan starts each category at 1.
+- A deferred V#, G# or R# becomes an F# that names its old ID ("F3 (was V4)").
 
-Open questions to the owner keep plain numbers: "1. **D4**, the raw value stays set after a
-timeout (`Sensor.cpp:785`): fix on this branch?". A plan, a report and a question name a
-decision as "Decision N" in full, never "D" with a number, because D# names a defect.
+Open questions to the owner keep plain numbers: "1. **V4**, the raw value stays set after
+a timeout (`Sensor.cpp:785`): fix on this branch?". A plan, a report and a question name
+a decision as "Decision N" in full.
 
-A message to the owner restates each finding, proposal and decision that it names: the ID,
-one sentence on what it says, and `file:line` where it has one. This applies to each
+A message to the owner restates each finding, proposal and decision that it names: the
+ID, one sentence on what it says, and `file:line` where it has one. This applies to each
 message, also to a later message about the same item. Never send an ID alone. The plan
-holds each item in full: the findings and the proposals under `## Review results`, the
-decisions under `## Decisions`. A message that names more than three items also gives the
-plan path and the section.
+holds each item in full: the findings and the proposals in the review results of the
+change, the decisions under `## Decisions`. A message that names more than three items
+also gives the plan path and the section.
 
-## 1. Review
+## 1. Review of a change
 
-1. Read the plan, if there is one. Its Decisions section states what the work must do.
-2. Read the project instructions. Find the project's review checklist, its retro queue
-   and its open-work file. Follow the checklist. If the project has no checklist, review
-   for correctness, for the project instructions and for the plan's decisions.
+1. Read the plan: its status block, the section of the change under `## Build`, and its
+   `## Decisions`. Read the change folder: `proposal.md`, `design.md`, `tasks.md` and the
+   delta specs.
+2. Read the project instructions. Find the project's review checklist, its test guide,
+   its retro queue and its open-work file.
 3. Find the work: the range `<base>...<branch>`, the branch against its merge base with
-   the base branch. If the plan spans more than one repository, or has commits directly
-   on a base branch, take each commit range `<first>^..<last>` from the stage status
-   lines of the plan. Review each range. Run `git diff --stat <range>` first. Read the
-   diff one file at a time with `git diff <range> -- <file>`. Read the diff of each file
-   one time. For a rename across many files, check with a grep for the old term and the
-   new term, not with the full diff.
-4. Read each changed file around each change. Verify each finding with a tool before you
-   report it. Label a finding that you cannot verify as an assumption. When the work
-   changes a procedure in a skill or an agent file, walk each entry into the procedure: a
-   fresh session, a session that resumes after a hand-off, and a session after a review.
-   Check that each entry reaches the right step and reads each section that the step
-   needs.
+   the base branch. If the change has commits directly on a base branch, take each commit
+   range `<first>^..<last>` from the stage status lines of the plan. Run
+   `git diff --stat <range>` first. Read the diff one file at a time with
+   `git diff <range> -- <file>`. Read the diff of each file one time. For a rename across
+   many files, check with a grep for the old term and the new term, not with the full
+   diff.
+4. Read each changed file around each change.
+5. Run the three checks of the `openspec-verify-change` skill: completeness, correctness
+   and coherence. Map each result:
+   - CRITICAL is a V# at CRITICAL.
+   - WARNING is a V# or an R# at WARNING, by the definitions of the table.
+   - SUGGESTION is a V# or a G# at SUGGESTION.
+6. Follow the project's review checklist. If the project has none, review for
+   correctness, for the project instructions and for the decisions of the plan.
+7. Run the coverage check with the test paths of the project's test guide:
+   `python3 .agents/skills/testing/scripts/spec_coverage.py --change <name> <test paths>`.
+   - A scenario with `NO PROOF` has no test and no manual check. Report a V# at CRITICAL
+     that names the scenario (Decision 31). Only the owner can let it pass.
+   - A stray tag names no scenario. Report a V# at WARNING.
+8. Check the code against the design principles (the `design-principles` skill).
+   - A break with no reason in `design.md` is a V# against the capability.
+   - A break with a reason is not a finding, unless the reason does not hold for the code
+     as built.
+9. Check each comment that the change adds or edits. A comment that hides the code that
+   it explains is a V# against `conventions/code-comments`. It is long, or it restates the
+   code.
+10. Verify each finding with a tool before you report it. Label a finding that you cannot
+    verify as an assumption. When the work changes a procedure in a skill or a prompt
+    file, walk each entry into the procedure: a fresh session, a session that resumes, and
+    a session after a review. Check that each entry reaches the right step and reads each
+    section that the step needs.
 
 The report holds findings only. It has no tasks, no stages and no fix order. List the
-findings by category, in this order: defects (D#), contract risks (R#), cosmetic items
-(C#), follow-ups (F#). Within a category, rank the findings by what to act on first. The
-P# come from the retro (section 2). Leave out an empty category.
+findings by category, in this order: V#, G#, R#, F#. Within a category, rank by severity,
+then by what to act on first. The P# come from the retro (section 3). Leave out an empty
+category.
 
-Write each finding as one entry: the ID, one sentence on what is wrong, `file:line`, and
-the effect. An entry can name an obvious fix in one clause ("use `uint32_t`").
+Write each finding as one entry: the ID, the severity, the requirement or "no
+requirement", one sentence on what is wrong, `file:line`, and the effect. An entry can name
+an obvious fix in one clause ("use `uint32_t`").
+
+The report goes to the builder. The builder writes it under the change in the plan.
 
 End the report with **Assumptions and own decisions**. Mark each assumption: a claim that
 you did not check with a tool. Mark each decision that you made and that neither the plan
 nor the owner made. Do not list what you checked.
 
-## 2. Retro
+## 2. Spec audit
 
-You propose changes to the agent's environment, so that later sessions do better.
+`/reviewer spec:<capability>` or `/reviewer spec:all` checks the code against the specs.
+It does not need a plan or a change.
 
-1. Read the session digest of the plan's sessions. The `Sessions:` line of the plan gives
-   the session IDs. Do not read the raw transcripts. Compare the owner messages with the
-   work. Name each request that the work does not meet.
+1. Read each requirement and each scenario of `openspec/specs/<capability>/spec.md`. For
+   `spec:all`, read each spec file under `openspec/specs/`.
+2. Read the code that each requirement covers. Verify each finding with a tool.
+3. Run `python3 .agents/skills/testing/scripts/spec_coverage.py --all <test paths>`, with
+   the test paths of the project's test guide. Report a scenario with `NO PROOF` as a V#
+   at CRITICAL. Report a stray tag as a V# at WARNING.
+4. Check the code against the design principles and the comment rule, as steps 8 and 9 of
+   section 1 say.
+
+The report holds V#, G# and R# only, ranked as in section 1, and the block **Assumptions
+and own decisions**. It has no retro and no P#.
+
+## 3. Retro
+
+You propose changes to the agent's environment, so that later sessions do better. The
+retro belongs to the review of a change. The spec audit has none.
+
+1. Read the session digest of the plan's sessions. The `Sessions:` line of `## Sessions`
+   in the plan gives the session IDs. Run
+   `python3 .agents/skills/reviewer/scripts/session_digest.py <session ID>...`. Do not
+   read the raw transcripts. Compare the owner messages with the work. Name each request
+   that the work does not meet.
 2. Look for candidates in these categories:
    - **Navigation**: a session took long to find a file or a fact. A pointer in the
      project instructions or a rule file can help.
@@ -98,66 +153,62 @@ You propose changes to the agent's environment, so that later sessions do better
      behavior.
    - **Information access**: a session lacked a fact that it needed.
 3. Rank the proposals by severity. Number them P1, P2 and so on, by the ID rule of
-   "Finding categories". Each proposal names its target file and the change. The targets
-   are:
+   "Finding categories". Each proposal names its target file, the change text and the
+   evidence. The targets are:
    - the project: the project instructions, rule files, checks, the memory folder;
-   - the framework: the skills and agents in `Mitchell-Air2O/mvw-skills`;
+   - the framework: the skills in `Mitchell-Air2O/mvw-skills`;
    - the owner's global instructions (`~/.claude/CLAUDE.md` in Claude Code).
 4. Write each proposal by the project's writing rules.
 
-## 3. Picks and close-out
+## 4. Picks
 
-The builder writes the report into the plan under `## Review results`, with the text of
-each P# in full (section 7 of the `builder` skill). It shows the owner the report from
-there. Apply only the text that the owner saw.
+The builder writes the report into the plan under the change, with the text of each P# in
+full (section 9 of the `builder` skill). It shows the owner the report from there. Apply
+only the text that the owner saw.
 
-The owner picks by ID:
+The owner answers by ID:
 
-- D#, R# and C#: fix, defer or drop. A fix becomes a fix task of the plan. A deferred
-  finding becomes an F#: it takes the next free F number of the plan, and the entry names
-  its old ID ("F3 (was D4)").
+- V#, G# and R#: fix, defer or drop. The builder makes each fix as a fix task.
 - P#: pick or defer.
 - F#: no pick. Each F# goes to the project's open-work file. If the project has no
-  open-work file, report the F# to the owner.
+  open-work file, the builder reports the F# to the owner.
 
-Apply each P# pick:
+The builder runs the fixes, the P# picks and the archive (section 9 of the `builder`
+skill). You do not hand off and you do not ask a close-out question.
 
-- A project pick goes on a second branch, by the project's branch rule. One change per
-  branch.
-- A framework pick: commit and push it to `mvw-skills`. Then update the installed plugin
-  by the planner's update step, so that the next session of the plan loads the pick.
-  Read the `version` of `workflow@mvw-skills` in `~/.claude/plugins/installed_plugins.json`
-  and write it into the plan. If it is not the version that you pushed, tell the owner.
-- A pick for the owner's global instructions: edit the file in place.
+Apply each P# pick by its target:
 
-A P# that the owner defers goes into the project's retro queue, under the plan's heading,
-with its target file and the change. If the project has no retro queue, report the
-deferred P# to the owner.
-
-When the owner picks a fix, the builder hands off first. The new builder makes the fix
-stages, then applies the P# picks (section 7 of the `builder` skill).
-
-Then ask the owner one question: is the work ready to close out? On yes, the builder
-does the close-out steps of the `builder` skill.
+- A project P#: a pick goes on its own branch, by the project's branch rule. One change
+  per branch. A deferred one goes into the project's retro queue, under the heading of the
+  plan, with its target file and the change. If the project has no retro queue, report
+  the deferred P# to the owner.
+- A framework P#: show the owner the target file, the change text and the evidence. The
+  owner approves or declines it. For an approved P# only, open an issue:
+  `gh issue create --repo Mitchell-Air2O/mvw-skills --label proposal`. The title is
+  `<project>/<change>/P#: <one line>`. The body holds the target file, the change text and
+  the evidence. For a declined P#, open no issue. The plan records each framework P# with
+  the answer of the owner and the issue link, if there is one. No proposal reaches the
+  issue list without the approval of the owner.
+- A P# for the owner's global instructions: edit the file in place.
 
 ## In Claude Code
 
-- Run sections 1 and 2 in the read-only agent: the `Agent` tool with
-  `subagent_type: "workflow:reviewer"`, `model: "opus"`, `effort: "high"` and
-  `run_in_background: false` where the tool takes it. Give it the plan path, the branch,
-  the base branch and the path of this file: `${CLAUDE_SKILL_DIR}/SKILL.md`.
-- A session that another session started runs its subagents in the background, and the
-  owner accepts that. Wait for the task notification, and read the report after it. A
-  background call gets no hook line. Then run
-  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_report.py" --session ${CLAUDE_SESSION_ID} --agent <agent ID>`
-  for the reviewer's context. The `Agent` tool result gives the agent ID.
-- If the `workflow:reviewer` agent type is not found, the session started before the
-  plugin was installed. Use `subagent_type: "general-purpose"` with the same `model`
-  and `effort`. Put the text of
-  `${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md` in the prompt. That agent can edit files,
-  so the prompt states the read-only limit. Tell the owner to run
-  `claude plugin install workflow@mvw-skills --scope project` and to start the next
-  session after that.
-- The digest: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_digest.py"` with the
-  session IDs of the `Sessions:` line.
-- Run section 3 in the session that talks to the owner.
+- Run the review and the retro in a read-only subagent: the `Agent` tool with
+  `subagent_type: "general-purpose"`, `model: "opus"` and `effort: "high"`. Put in the
+  prompt the text of `.agents/skills/reviewer/agents/reviewer.md`, then the plan path, the
+  change, the branch, the base branch and the path of this file:
+  `.agents/skills/reviewer/SKILL.md`. That agent type can edit files, so the prompt states
+  the read-only limit.
+- A background call gets no hook line. Run
+  `python3 .agents/skills/builder/scripts/context_report.py --session ${CLAUDE_SESSION_ID} --agent <agent ID>`
+  for the context of the reviewer. The `Agent` tool result gives the agent ID.
+- Run section 4 in the session that talks to the owner.
+
+## In other tools
+
+- Run the review with the subagent feature of the tool, on its strongest model. Give it
+  the text of `skills/reviewer/agents/reviewer.md` (in a project:
+  `.agents/skills/reviewer/agents/reviewer.md`) as the prompt.
+- If the tool has no subagent feature, run sections 1 and 3, or section 2, in the
+  session itself. Stay read-only until section 4.
+- Run section 4 in the session that talks to the owner.

@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 9 of 14 done (see `## Stages`).
+Stages 1 to 10 of 14 done (see `## Stages`).
 
-**Next step:** Stage 10 (task 12, the reviewer skill; the `proposal` label exists). The builder follows the builder skill at
+**Next step:** Stage 11 (task 13, install the skills in mvw-skills). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1375,8 +1375,8 @@ because this session has no `workflow:worker` agent type.
 | 6 | 7 | worker: Sonnet, medium | done 2026-12-11: `f298b84`; worker 90k |
 | 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
 | 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `a3c2495`; worker 92k |
-| 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `STAGE9`; worker 111k |
-| 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | |
+| 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `653bfa5`; worker 111k |
+| 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | done 2026-12-11: `STAGE10`; worker 84k |
 | 11 | 13 | builder | |
 | 12 | 14 | worker: Sonnet, low | |
 | 13 | 15, 16 | builder | |
@@ -1544,3 +1544,16 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
   `hooks:` key declares it.
 - Worker decision, for the reviewer: the plan's history only grows, so the old rule that
   cuts the stage notes after a stage lands is gone.
+
+### Stage 10 (task 12), results, 2026-12-11
+
+- `gh label create proposal --repo Mitchell-Air2O/mvw-skills --description "A framework
+  proposal (P#) that the owner approved at a review" --color 5319e7`; `gh label list`
+  prints the `proposal` row.
+- Verify: the grep for old terms prints nothing; the grep for the 9 required terms finds
+  each one; `spec_coverage.py --all tests` exits 0.
+- Worker decision, for the reviewer: `agents/reviewer.md` forbids `gh issue create`, so
+  that the issue step stays in the session that talks to the owner (section 4).
+- Worker findings, for the reviewer: a spec audit has no plan, so its report has no home
+  in the builder's section 9; the builder's section 9 rechecks only V# and R# with a tool,
+  while the reviewer checks every finding.
