@@ -22,8 +22,8 @@ Prove a change at the first level that can prove it.
 
 ## Test paths
 
-- Tests: `tests/<capability>/test_<script>.py`, for example
-  `tests/workflow/planner/test_plan_check.py`.
+- Tests: `tests/<capability>/test_<subject>.py`, where the subject is a script or the
+  repository layout. For example: `tests/workflow/planner/test_plan_check.py`.
 - One folder for each capability. One test for each scenario.
 - Each test carries a tag line in a comment right above it:
   `# spec: <capability> / <Scenario name>`.

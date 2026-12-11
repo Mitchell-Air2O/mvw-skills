@@ -2,10 +2,10 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 16 done (see `## Stages`). Review 1 done; fix stage 15 done (see
+Stages 1 to 17 done (see `## Stages`). Review 1 done; fix stage 15 done (see
 `## Review results`).
 
-**Next step:** Stage 17, the test stage of fix tasks 39 to 45 (see `## Review results`,
+**Next step:** Stage 18, the code and skill text of fix tasks 38 to 44 (see `## Review results`,
 "Answers to the open items"), then stages 18 and 19, every check, and the close-out
 question. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
@@ -1385,7 +1385,8 @@ because this session has no `workflow:worker` agent type.
 | 13 | 15, 16 | builder | done 2026-12-11: outside the repository, no commit |
 | 14 | 17 | builder | done 2026-12-11: `14cad32` |
 | 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `2ed7589`; worker 127k |
-| 16 | specs of 39 to 45 | builder | done 2026-12-11: `STAGE16` |
+| 16 | specs of 39 to 45 | builder | done 2026-12-11: `6121425` |
+| 17 | tests of 39 to 45 | test worker: Sonnet, medium | done 2026-12-11: `STAGE17`; worker 111k |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1927,3 +1928,20 @@ Stages:
 - 2026-12-11, stage 16 (builder): done. `openspec validate --specs --strict` 6 passed;
   `spec_coverage.py --all tests` "194 scenarios, 22 with no proof, 0 stray tags", as
   planned until stage 17.
+- 2026-12-11, stage 17 (test worker: Sonnet, medium, 111k): done. `python -m pytest`:
+  15 failed, 86 passed. Each failure is a new-behavior test: the four worker tests of
+  `session_digest.py`, the two repeat tests of `plan_check.py`, the seven tests of
+  `agents_block.py`, "Skill texts cite no plan decision" (9 hits, some wrapped across
+  lines) and "Scripts sit in the skill that runs them". The tests of tasks 41 and 43,
+  the R6 assert, "Specs hold no repeated scenario name" and "Plan check accepts the
+  scenario names of a modified requirement" pass, as planned. Five layout manual checks
+  and "Pytest tests sit in the capability folder" left `tests/MANUAL_CHECKS.md`; three
+  manual checks came in. `spec_coverage.py --all tests` exits 0: "194 scenarios, 0 with
+  no proof, 0 stray tags".
+- Worker decision, accepted: the skill-install layout tests are in
+  `tests/distribution/skill-install/test_skill_layout.py`, because pytest refuses two
+  test files with one basename (`tests/workflow/testing/test_layout.py` exists).
+- Builder decision: `agents_block.py` is a sixth script, so the builder added it to the
+  requirement "Each script and prompt file sits in the skill that uses it" (planner) and
+  to the list of `test_scripts_sit_in_the_skill_that_runs_them`. That test now fails
+  until stage 18.

@@ -58,11 +58,12 @@ def make_session(tmp_path, entries, folder="proj"):
     return projects
 
 
-def add_subagent(projects, agent_id, entries, agent_type, folder="proj"):
+def add_subagent(projects, agent_id, entries, agent_type, folder="proj", description=None):
     base = projects / folder / "s1" / "subagents"
     write_jsonl(base / f"agent-{agent_id}.jsonl", entries)
     (base / f"agent-{agent_id}.meta.json").write_text(
-        json.dumps({"agentType": agent_type, "description": "d-" + agent_id}),
+        json.dumps({"agentType": agent_type,
+                    "description": description or "d-" + agent_id}),
         encoding="utf-8")
 
 
@@ -192,7 +193,8 @@ def worker_session(contexts_k, worker_at, extra=()):
     for number, total in enumerate(contexts_k, start=1):
         blocks = None
         if number == worker_at:
-            blocks = [tool_use("w", "Agent", {"subagent_type": "builder-worker"})]
+            blocks = [tool_use("w", "Agent", {"subagent_type": "general-purpose",
+                                              "description": "Stage 1: write the parser"})]
         entries.append(assistant(f"m{number}", total, blocks))
         entries.extend(dict(extra).get(number, []))
     return entries
@@ -216,7 +218,8 @@ def test_digest_ends_the_growth_at_a_compaction(tmp_path):
 # spec: workflow/reviewer / Digest marks a worker over the target
 def test_digest_marks_a_worker_over_the_target(tmp_path):
     projects = make_session(tmp_path, [owner("go"), assistant("m1", 10)])
-    add_subagent(projects, "w1", [assistant("a1", 250)], "builder-worker")
+    add_subagent(projects, "w1", [assistant("a1", 250)], "general-purpose",
+                 description="Stage 1: write the parser")
     result = run(projects)
     assert result.returncode == 0
     row = agent_row(result.stdout, "w1")
@@ -226,7 +229,8 @@ def test_digest_marks_a_worker_over_the_target(tmp_path):
 # spec: workflow/reviewer / Digest does not mark a non-worker over the target
 def test_digest_does_not_mark_a_non_worker_over_the_target(tmp_path):
     projects = make_session(tmp_path, [owner("go"), assistant("m1", 10)])
-    add_subagent(projects, "e1", [assistant("a1", 250)], "Explore")
+    add_subagent(projects, "e1", [assistant("a1", 250)], "general-purpose",
+                 description="Find the config files")
     result = run(projects)
     assert result.returncode == 0
     row = agent_row(result.stdout, "e1")
@@ -234,12 +238,30 @@ def test_digest_does_not_mark_a_non_worker_over_the_target(tmp_path):
     assert "over" not in " ".join(row)
 
 
+# spec: workflow/reviewer / Digest finds a general-purpose worker by its stage description
+def test_digest_finds_a_general_purpose_worker_by_its_stage_description(tmp_path):
+    call = tool_use("w", "Agent", {"subagent_type": "general-purpose",
+                                   "description": "Stage 3: write the parser"})
+    entries = [owner("go")]
+    for number in range(1, 6):
+        entries.append(assistant(f"m{number}", number * 10,
+                                 [call] if number == 2 else None))
+    projects = make_session(tmp_path, entries)
+    add_subagent(projects, "w1", [assistant("a1", 250)], "general-purpose",
+                 description="Stage 3: write the parser")
+    result = run(projects)
+    assert result.returncode == 0
+    assert "Context at the first worker: 20k (request 2 of 5)" in result.stdout
+    assert agent_row(result.stdout, "w1")[8] == "250k over"
+
+
 # spec: workflow/reviewer / Digest counts the messages sent to a subagent
 def test_digest_counts_the_messages_sent_to_a_subagent(tmp_path):
     send = [tool_use("s1", "SendMessage", {"to": "w1", "message": "one"}),
             tool_use("s2", "SendMessage", {"to": "w1", "message": "two"})]
     projects = make_session(tmp_path, [owner("go"), assistant("m1", 10, send)])
-    add_subagent(projects, "w1", [assistant("a1", 50)], "builder-worker")
+    add_subagent(projects, "w1", [assistant("a1", 50)], "general-purpose",
+                 description="Stage 1: write the parser")
     result = run(projects)
     assert result.returncode == 0
     assert agent_row(result.stdout, "w1")[-1] == "2"

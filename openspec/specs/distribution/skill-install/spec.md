@@ -71,14 +71,14 @@ section. A project's `.claude/settings.json` MUST NOT hold a framework hook entr
 
 The scripts SHALL sit in the skill folder that runs them: `stash_guard.py` and
 `context_report.py` in `skills/builder/scripts/`, `session_digest.py` in
-`skills/reviewer/scripts/`, `plan_check.py` in `skills/planner/scripts/` and
-`spec_coverage.py` in `skills/testing/scripts/`. The subagent prompt files SHALL sit in
+`skills/reviewer/scripts/`, `plan_check.py` and `agents_block.py` in
+`skills/planner/scripts/`, and `spec_coverage.py` in `skills/testing/scripts/`. The subagent prompt files SHALL sit in
 `agents/` folders of the skills, and no `.claude/agents/` file SHALL exist.
 
 #### Scenario: Scripts sit in the skill that runs them
 
 - **WHEN** a person lists `skills/*/scripts/`
-- **THEN** each of the five scripts is in the folder named above
+- **THEN** each of the six scripts is in the folder named above
 
 #### Scenario: Prompt files live in the skill folders
 

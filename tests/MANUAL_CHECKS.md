@@ -169,13 +169,16 @@ spec: workflow/builder / Builder archives the plan with the last branch
 Check: Before the last branch of a plan merges, look at that branch. The plan is in `plans/archive/`, and its status block says that all changes are merged and the plan is done.
 
 spec: workflow/builder / Builder frontmatter declares both hooks
-Check: Load the builder skill in Claude Code. Its frontmatter names the PreToolUse hook for `stash_guard.py` and the PostToolUse hook for `context_report.py`.
+Check: Load the builder skill in Claude Code. Its frontmatter names the PreToolUse hook for `stash_guard.py` and the PostToolUse hook for `context_report.py`. Each hook command runs its script in `.claude/skills/builder/scripts/`.
 
 spec: workflow/builder / Builder stops on a missing tool
 Check: Remove a tool that the compatibility list names, then start a builder session. The builder stops and gives the install step from the README.
 
 spec: workflow/builder / Builder reports a newer release
 Check: Start a builder session while `gh skill update --dry-run` reports a newer release. The builder tells you and goes on.
+
+spec: workflow/builder / Builder names each worker call by its stage
+Check: Let the builder start a worker for a stage. The `description` of its `Agent` call starts with "Stage " and the stage number, for example "Stage 2: write the parser".
 
 spec: workflow/builder / Worker reads the named principles
 Check: Give a worker a brief that names design principles. You see the worker read them, and the `testing` skill, before its first edit.
@@ -282,20 +285,11 @@ Check: Archive a change that has a manual check that you have not run. The chang
 spec: workflow/testing / Test worker writes the flow test first
 Check: Let the last change of a group hold a flow scenario. The test worker of that change writes the flow test in its test stage.
 
-spec: workflow/testing / Pytest tests sit in the capability folder
-Check: Find a test that proves a scenario of `workflow/planner`. The test file is under `tests/workflow/planner/`.
-
 spec: workflow/testing / Skill-text scenario gets a manual check
 Check: Look at a scenario that only a skill text proves. `tests/MANUAL_CHECKS.md` holds a step with the tag of that scenario.
 
 
 ## skill-install
-
-spec: distribution/skill-install / Skills sit under skills
-Check: List `skills/*/SKILL.md`. The list holds the six skills.
-
-spec: distribution/skill-install / Repository holds no plugin files
-Check: Look for `.claude-plugin/` and `plugins/` in the repository. Neither one exists.
 
 spec: distribution/skill-install / Install writes both skill folders
 Check: Run the two install commands in a project. Each skill is in `.agents/skills/<name>/` and in `.claude/skills/<name>/`, and the two copies of a file have the same bytes.
@@ -309,17 +303,14 @@ Check: Let the builder merge the last branch of a plan into `main`. The builder 
 spec: distribution/skill-install / Skill holds only two agent-specific sections
 Check: Search a skill for agent-specific text. The text is only in an "In Claude Code" section or an "In other tools" section.
 
-spec: distribution/skill-install / Scripts sit in the skill that runs them
-Check: List `skills/*/scripts/`. Each of the five scripts is in the folder of the skill that runs it.
-
-spec: distribution/skill-install / Prompt files live in the skill folders
-Check: List the prompt files. They are `skills/builder/agents/worker.md`, `skills/builder/agents/test-worker.md`, `skills/reviewer/agents/reviewer.md` and `skills/gopher/agents/gopher.md`.
-
 spec: distribution/skill-install / OpenSpec skills are in the project
 Check: Run the init command in a project. `.agents/skills/openspec-*` exists in the project.
 
-spec: distribution/skill-install / Installed mvw skills are not tracked in mvw-skills
-Check: In mvw-skills, run `git check-ignore .claude/skills/planner/SKILL.md`. Git prints the path. Then run it for `.claude/skills/openspec-propose/SKILL.md`. Git prints nothing.
+spec: distribution/skill-install / Start check stops on copies that differ
+Check: In a project, change one file of `.claude/skills/builder/` so that it differs from its copy in `.agents/skills/builder/`. Start a planner session, then a builder session. Each one stops at start and names the two install commands.
+
+spec: distribution/skill-install / Start check adds the framework block
+Check: In a project whose `AGENTS.md` has no mvw-skills block, start a planner session. `AGENTS.md` now holds the block between the two markers, and the planner tells you to commit `AGENTS.md`.
 
 spec: distribution/skill-install / Newer release does not stop a session
 Check: Start a planner or builder session while a newer release exists. The session tells you and goes on.

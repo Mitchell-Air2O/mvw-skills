@@ -634,6 +634,7 @@ def test_fails_skip_specs(repo, tmp_path):
     code, out = check(repo, tmp_path)
     assert code == 1, out
     assert CHANGE_2 in out
+    assert f"change `{CHANGE_2}`: .openspec.yaml sets skip_specs" in out
 
 
 # spec: workflow/planner / Plan check fails a change that does not validate
@@ -686,3 +687,153 @@ def test_notes_a_shared_requirement(repo, tmp_path):
     ]
     assert notes, out + err
     assert any("Retry after a timeout" in line for line in notes), notes
+
+
+# spec: workflow/planner / Plan check fails a table with the wrong columns
+def test_fails_a_table_with_the_wrong_columns(repo, tmp_path):
+    edit(
+        plan_of(repo),
+        "| # | Change | Depends on | Group | Status |",
+        "| # | Change | Depends on | Status |",
+    )
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert "#, Change, Depends on, Group, Status" in out
+
+
+# spec: workflow/planner / Plan check fails a change name with no backticks
+def test_fails_a_change_name_with_no_backticks(repo, tmp_path):
+    edit(plan_of(repo), ROW_2, "| 2 | use-retry-timer | 1 | 1 | not started |")
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert "row 2" in out
+
+
+# spec: workflow/planner / Plan check fails a malformed Depends on cell
+def test_fails_a_malformed_depends_on_cell(repo, tmp_path):
+    edit(plan_of(repo), ROW_2, "| 2 | `use-retry-timer` | one | 1 | not started |")
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert CHANGE_2 in out
+
+
+# spec: workflow/planner / Plan check fails a change with no build subsection
+def test_fails_a_change_with_no_build_subsection(repo, tmp_path):
+    text = plan_of(repo).read_text(encoding="utf-8")
+    start = text.index(f"### 2. `{CHANGE_2}`")
+    end = text.index("## Sessions")
+    write(plan_of(repo), text[:start] + text[end:])
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert CHANGE_2 in out
+
+
+# spec: workflow/planner / Plan check fails an open change with no tasks file
+def test_fails_an_open_change_with_no_tasks_file(repo, tmp_path):
+    change_file(repo, CHANGE_1, "tasks.md").unlink()
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert CHANGE_1 in out
+
+
+# spec: workflow/planner / Plan check fails a task line with no task ID
+def test_fails_a_task_line_with_no_task_id(repo, tmp_path):
+    tasks = change_file(repo, CHANGE_1, "tasks.md")
+    number = len(tasks.read_text(encoding="utf-8").splitlines()) + 1
+    append(tasks, "- [ ] Write the docs; verify the text reads well\n")
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert f"tasks.md:{number}" in out
+
+
+MAIN_SPEC = """## Purpose
+
+The log of the sync.
+
+## Requirements
+
+### Requirement: Keep the log
+
+The sync SHALL log each retry.
+
+#### Scenario: Log the retry
+
+- **WHEN** the sync retries a call
+- **THEN** the sync writes one log line
+"""
+
+
+def add_main_spec(repo_path, capability, text):
+    write(repo_path / "openspec" / "specs" / Path(capability) / "spec.md", text)
+
+
+# spec: workflow/planner / Plan check fails a scenario name that a main spec holds
+def test_fails_a_scenario_name_that_a_main_spec_holds(repo, tmp_path):
+    add_main_spec(
+        repo,
+        "net/log",
+        MAIN_SPEC.replace("Log the retry", "Retry once after a timeout"),
+    )
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert "Retry once after a timeout" in out
+
+
+# spec: workflow/planner / Plan check fails a scenario name that two open changes hold
+def test_fails_a_scenario_name_that_two_open_changes_hold(repo, tmp_path):
+    # Change 2 adds a second scenario with the name of a scenario of change 1.
+    # The plan names it in the Scenarios: field, so no other check fails on it.
+    edit(
+        delta_of(repo, CHANGE_2),
+        "#### Scenario: Retry, then give up after five tries\n",
+        "#### Scenario: Retry once after a timeout\n\n"
+        "- **WHEN** a call times out\n"
+        "- **THEN** the sync retries the call once\n\n"
+        "#### Scenario: Retry, then give up after five tries\n",
+    )
+    edit(
+        plan_of(repo),
+        '"Retry, then give up after five tries". Behavior change: no (tests only).',
+        '"Retry, then give up after five tries", "Retry once after a timeout". '
+        "Behavior change: no (tests only).",
+    )
+    code, out = check(repo, tmp_path)
+    assert code == 1, out
+    assert "Retry once after a timeout" in out
+
+
+# spec: workflow/planner / Plan check accepts the scenario names of a modified requirement
+def test_accepts_the_scenario_names_of_a_modified_requirement(repo, tmp_path):
+    add_main_spec(repo, "net/log", MAIN_SPEC)
+    append(
+        delta_of(repo, CHANGE_2),
+        "\n## MODIFIED Requirements\n\n"
+        "### Requirement: Keep the log\n\n"
+        "The sync SHALL log each retry and each failure.\n\n"
+        "#### Scenario: Log the retry\n\n"
+        "- **WHEN** the sync retries a call\n"
+        "- **THEN** the sync writes one log line\n",
+    )
+    # The MODIFIED requirement sits in the delta of capability net/log.
+    modified = delta_of(repo, CHANGE_2)
+    text = modified.read_text(encoding="utf-8")
+    head, tail = text.split("\n## MODIFIED Requirements\n", 1)
+    write(modified, head)
+    write(
+        change_file(repo, CHANGE_2, "specs", "net", "log", "spec.md"),
+        "## MODIFIED Requirements\n" + tail,
+    )
+    edit(
+        plan_of(repo),
+        SPECS_2,
+        'Specs: `net/retry` ADDED "Give up after five tries"; '
+        '`net/log` MODIFIED "Keep the log".',
+    )
+    edit(
+        plan_of(repo),
+        '"Retry, then give up after five tries". Behavior change: no (tests only).',
+        '"Retry, then give up after five tries", "Log the retry". '
+        "Behavior change: no (tests only).",
+    )
+    code, out = check(repo, tmp_path)
+    assert code == 0, out
