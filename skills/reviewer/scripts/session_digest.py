@@ -160,10 +160,9 @@ def entry_kind(entry):
 
 def is_plan_edit(block):
     """Return True for a tool call that changes a plan file."""
-    tool_input = block.get("input", {})
-    if block["name"] in ("Edit", "Write"):
-        return str(tool_input.get("file_path", "")).endswith("_PLAN.md")
-    return block["name"] == "Bash" and "plan_update.py" in str(tool_input.get("command", ""))
+    if block["name"] not in ("Edit", "Write"):
+        return False
+    return str(block.get("input", {}).get("file_path", "")).endswith("_PLAN.md")
 
 
 class Chain:

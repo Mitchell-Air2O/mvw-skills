@@ -2,10 +2,10 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 12 of 14 done (see `## Stages`).
+Stages 1 to 14 of 14 done (see `## Stages`). The review of the branch is next.
 
-**Next step:** Stage 13 (task 15, the files outside the repository; task 16 is
-done). The builder follows the builder skill at
+**Next step:** The review of the whole branch (builder skill, section 7), then the
+close-out question to the owner. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1379,9 +1379,9 @@ because this session has no `workflow:worker` agent type.
 | 9 | 11 | worker: Sonnet, medium | done 2026-12-11: `653bfa5`; worker 111k |
 | 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | done 2026-12-11: `b8463b2`; worker 84k |
 | 11 | 13 | builder | done 2026-12-11: `e0b2bde` |
-| 12 | 14 | worker: Sonnet, low | done 2026-12-11: `STAGE12`; worker 65k |
-| 13 | 15, 16 | builder | |
-| 14 | 17 | builder | |
+| 12 | 14 | worker: Sonnet, low | done 2026-12-11: `fa89867`; worker 65k |
+| 13 | 15, 16 | builder | done 2026-12-11: outside the repository, no commit |
+| 14 | 17 | builder | done 2026-12-11: `STAGE14` |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1594,3 +1594,58 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
 - Worker finding, for the reviewer: Decisions 2, 15 and 21 still show the one-command form
   with four `--agent` flags. The stage 11 result records the deviation; the decisions stay
   as approved, because the plan is append-only.
+
+### Stage 13 (tasks 15 and 16), results, 2026-12-11
+
+Both tasks act outside the repository, so stage 13 has no commit. The builder took a
+copy of each edited file before the edit (session scratchpad: `CLAUDE.md.before` and
+`GitHub-AGENTS.md.before`).
+
+- Task 16: the builder edited `~/.claude/CLAUDE.md` by Decision 20. `## Plans` holds the
+  approved text; `## Verification` holds the builder exception after its first
+  sentence; `## Logic flows` names "A plan file or a `design.md`".
+- Builder decisions in task 16, for the reviewer:
+  - `## Audits` reads "V# (violation), G# (gap), R# (risk), F# (follow-up) and P#
+    (proposal). Each V#, G# and R# carries a verify severity: CRITICAL, WARNING or
+    SUGGESTION." The reviewer skill gives a severity to V#, G# and R# only, so F# and P#
+    get none.
+  - The same sentence says "The reviewer skill" in place of "The workflow reviewer
+    skill", because the `workflow` plugin no longer exists.
+- Task 15: the builder edited the root `GitHub/AGENTS.md`. The lines "The OpenSpec
+  skills are global" and the line about the root `openspec/` folder are gone. New lines:
+  each project runs `openspec init --scope project --tools claude,codex,gemini,cursor`
+  and `openspec update` after a CLI upgrade (Decision 14); each project installs
+  mvw-skills with the two `gh skill install` commands (stage 11 result); the framework's
+  own specs are in mvw-skills (Decision 19). Step 2 names
+  `openspec init --scope project`.
+- Task 15: the builder deleted `GitHub/openspec/` (only `config.yaml` with the default
+  template and two empty `.gitkeep` files), removed the nine links
+  `~/.claude/skills/openspec*` with `cmd /c rmdir`, and deleted the nine folders
+  `~/.agents/skills/openspec*`. `~/.claude/skills/synced` stays.
+- Verify, task 16: the forbidden-term `rg` prints nothing; each of the eight terms is
+  found once. The change applies from the next session.
+- Verify, task 15: the forbidden-term `rg` prints nothing; `gh skill install` and
+  `--scope project` are found (2 lines each); `ls ../openspec` fails; the glob prints
+  `[]`; `ls ~/.claude/skills/synced` succeeds.
+
+### Stage 14 (task 17), results, 2026-12-11
+
+- The builder deleted `possible helpful agent files/` in the main checkout. It held two
+  untracked files, `DESIGN_PRINCIPLES.md` and `HOW_TO_TEST.md`, byte-equal (`cmp`) to
+  the originals in `Airwell-Controller/docs/`.
+- The sweep found two stale terms beyond the README's uninstall step. Builder decision:
+  the builder removed both, because the goal of task 17 is no stale term.
+  - `skills/reviewer/scripts/session_digest.py` `is_plan_edit` also counted a Bash call
+    of `plan_update.py`, a script that no longer exists. The function now counts only an
+    Edit or a Write of a `_PLAN.md` file. No test named `plan_update.py`.
+  - `skills/planner/SKILL.md` section 8 gave the reason "D# names a defect in a review
+    report". It now says "a review report names its findings with a letter and a
+    number".
+- The other sweep hits are correct: `tests/MANUAL_CHECKS.md:163` and
+  `openspec/specs/workflow/reviewer/spec.md:14,30` forbid C#.
+- Verify: `ls "possible helpful agent files"` fails; the sweep prints the README step and
+  the three C# rules; `python3 -m py_compile` passes for each tracked script;
+  `python skills/testing/scripts/spec_coverage.py --all tests` prints "158 scenarios, 0
+  with no proof, 0 stray tags" and exits 0; `python -m pytest` prints "76 passed, 1
+  warning" (the warning comes from the globally installed `anyio` pytest plugin);
+  `openspec validate --specs --strict` prints "6 passed, 0 failed".

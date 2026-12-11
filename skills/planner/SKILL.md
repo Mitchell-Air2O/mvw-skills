@@ -253,10 +253,10 @@ The `testing` skill gives the tag rule. In a tag, the placeholders are `<capabil
 
 ## 8. Rules for a decision
 
-Name a decision "Decision N" in full, never "D" with a number, because D# names a defect
-in a review report. A decision that rests on a fact about the code or a tool (an API is
-safe in an interrupt, a function is inline, a call is thread-safe) has a `Checked:` line
-or an `Assumption:` line. A plan line that says `Assumption:` is not a fact. Never state
+Name a decision "Decision N" in full, never "D" with a number, because a review report
+names its findings with a letter and a number. A decision that rests on a fact about the
+code or a tool (an API is safe in an interrupt, a function is inline, a call is
+thread-safe) has a `Checked:` line or an `Assumption:` line. A plan line that says `Assumption:` is not a fact. Never state
 it as a fact in another file.
 
 - A `Checked:` line gives the output of the tool, not a summary of it. It names a command
