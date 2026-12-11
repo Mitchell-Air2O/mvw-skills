@@ -14,7 +14,8 @@ tool-call count, and the session's own context.
 
 Context is the input tokens of one request: input_tokens plus
 cache_read_input_tokens plus cache_creation_input_tokens. session_digest.py
-uses the same definition.
+of the reviewer skill uses the same definition. This script holds its own
+copy of the transcript readers, because each skill installs on its own.
 
 A background call returns no usage. The hook then adds nothing.
 The transcript can lag the current turn, so the session's own context can be
@@ -22,11 +23,10 @@ one request old.
 """
 
 import argparse
+import collections
 import json
 import os
 import sys
-
-import session_digest
 
 
 def context_of(usage):
@@ -56,6 +56,58 @@ def session_context(transcript_path):
     except OSError:
         return None
     return last
+
+
+def read_entries(path):
+    """Yield the JSON entries of one transcript file. Skip bad lines."""
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
+def find_transcripts(projects_dir, session_id):
+    """Return every copy of the session's transcript, largest first."""
+    name = session_id + ".jsonl"
+    copies = []
+    for folder in os.listdir(projects_dir):
+        path = os.path.join(projects_dir, folder, name)
+        if os.path.isfile(path):
+            copies.append(path)
+    return sorted(copies, key=os.path.getsize, reverse=True)
+
+
+def read_subagent(path):
+    """Return the contexts, the model counts and the tool-call count of one
+    subagent transcript. A request counts one time by its message ID."""
+    contexts = []
+    models = collections.Counter()
+    tool_calls = 0
+    seen = set()
+    for entry in read_entries(path):
+        if entry.get("type") != "assistant":
+            continue
+        message = entry.get("message", {})
+        if message.get("id") not in seen:
+            seen.add(message.get("id"))
+            if message.get("usage"):
+                contexts.append(context_of(message["usage"]))
+            if message.get("model"):
+                models[message["model"]] += 1
+        tool_calls += sum(1 for block in message.get("content", [])
+                          if isinstance(block, dict)
+                          and block.get("type") == "tool_use")
+    return contexts, models, tool_calls
+
+
+def read_meta(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def kilo(tokens):
@@ -95,7 +147,7 @@ def run_hook():
 def run_command_line(args):
     if not os.path.isdir(args.projects_dir):
         sys.exit(f"error: no projects folder at {args.projects_dir}")
-    copies = session_digest.find_transcripts(args.projects_dir, args.session)
+    copies = find_transcripts(args.projects_dir, args.session)
     if not copies:
         sys.exit(f"error: no transcript for session {args.session} "
                  f"in {args.projects_dir}")
@@ -108,13 +160,13 @@ def run_command_line(args):
     else:
         sys.exit(f"error: no transcript for agent {args.agent} "
                  f"in session {args.session}")
-    chain = session_digest.read_subagent(path)
-    if not chain.contexts:
+    contexts, models, tool_calls = read_subagent(path)
+    if not contexts:
         sys.exit(f"error: no request with usage in {path}")
-    meta = session_digest.read_meta(os.path.join(folder, name + ".meta.json"))
-    model = chain.models.most_common(1)[0][0] if chain.models else None
+    meta = read_meta(os.path.join(folder, name + ".meta.json"))
+    model = models.most_common(1)[0][0] if models else None
     print(report_line(meta.get("agentType") or "agent", args.agent,
-                      chain.contexts[-1], model, sum(chain.tools.values()),
+                      contexts[-1], model, tool_calls,
                       session_context(copies[0])))
 
 
