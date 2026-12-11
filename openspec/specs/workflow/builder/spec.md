@@ -55,6 +55,18 @@ group SHALL start from `main`.
 - **WHEN** the builder starts the second change of a group
 - **THEN** the branch starts from the tip of the first change's branch
 
+#### Scenario: Builder records an earlier group's merge in the next branch
+
+- **WHEN** a group that is not the last has merged
+- **THEN** the builder appends `Merged:` under each change of the group in the first
+  commit of the next change's branch
+
+#### Scenario: Builder makes no plan edit after the last merge
+
+- **WHEN** the last group of the plan has merged
+- **THEN** the builder makes no plan edit and no commit after the merge
+- **AND** the merge commit is the record
+
 #### Scenario: Builder runs the group check before it merges
 
 - **WHEN** the last change of a group passes its review
@@ -80,7 +92,8 @@ The builder MUST NOT call `openspec-apply-change`. A worker MUST NOT tick a chec
 - **WHEN** the builder writes a brief
 - **THEN** the brief holds the gopher answers that the stage needs
 - **AND** the brief names the design principles that the stage touches
-- **AND** the brief names the test commands from the project's test guide
+- **AND** the brief names the test commands and the test paths from the project's test
+  guide
 
 ### Requirement: The builder tells the owner only what needs the owner
 
@@ -106,8 +119,9 @@ builder SHALL write no stage summary in the chat.
 Stage 1 of each change SHALL be written by a test worker. It writes the tests of each new
 or changed scenario, and the flow test when the change holds one, and it writes no product
 code. It SHALL run the new tests and show that each fails, or does not build for an
-interface that `design.md` names. An implementation worker MUST NOT edit a test file. It
-SHALL stop and report a deviation when it finds a test wrong.
+interface that `design.md` names. An implementation worker MUST NOT edit a file under the
+test paths of the project's test guide. It SHALL stop and report a deviation when it finds
+a test wrong.
 
 #### Scenario: Test worker proves each new test fails
 
@@ -141,26 +155,36 @@ group check. Outside a builder session, the rule "compile only" SHALL stay.
 The builder SHALL keep one session for the whole plan, and SHALL compact when its context
 fills. The builder MUST NOT hand off to a new builder for context. The builder SHALL write
 each result into the plan when it happens. After a compaction, it SHALL read the status
-block of the plan and the section of the active change before the next stage.
+block, the heading map, the section of the active change, the project values and the test
+guide. It SHALL read no other section unless the next step needs it.
 
 #### Scenario: Builder reads the plan after a compaction
 
 - **WHEN** the builder session compacts
-- **THEN** the builder reads the status block and the active change section of the plan
-  before the next stage
+- **THEN** the builder reads the status block, the heading map, the active change section,
+  the project values and the test guide before the next stage
+- **AND** the builder does not read the whole plan
 
 ### Requirement: A new builder session resumes from the plan
 
-A new builder session SHALL find the plan by its file name in the main checkout and in each
-worktree. If the branch of the plan is checked out in another worktree with no uncommitted
-changes, it SHALL free the branch there with `git -C <that worktree> switch --detach`. If
-that worktree has uncommitted changes, it MUST stop and ask the owner.
+A new builder session SHALL find the plan by its file name in the main checkout, in each
+worktree and on each local branch that has no worktree. It SHALL then read what the
+builder reads after a compaction. If the branch of the plan is checked out in another
+worktree with no uncommitted changes, it SHALL free the branch there with
+`git -C <that worktree> switch --detach`. If that worktree has uncommitted changes, it
+MUST stop and ask the owner.
 
 #### Scenario: New builder frees a branch in a clean worktree
 
 - **WHEN** a new builder session finds the plan branch checked out in a clean worktree
 - **THEN** it runs `git switch --detach` in that worktree and checks the branch out in its
   own
+
+#### Scenario: New builder finds a plan on a branch with no worktree
+
+- **WHEN** the plan is on an unmerged local branch that no worktree holds
+- **THEN** the new builder finds it with `git ls-tree -r --name-only <branch> -- plans/`
+  and uses the copy on that branch
 
 #### Scenario: New builder stops on a dirty worktree
 
@@ -174,12 +198,18 @@ requirements has no test and no manual check, unless the plan holds the owner's 
 answer for that scenario. When a change passes its review, the builder SHALL run the
 `openspec-archive-change` workflow with "Sync now", run `openspec validate --specs
 --strict`, and commit. The builder SHALL append the output of `spec_coverage.py` as the
-`Tests:` entry of the change.
+`Tests:` entry of the change, and again after the fix stages.
 
 #### Scenario: Builder blocks the archive of an unproved scenario
 
 - **WHEN** a scenario has no test and no manual check and the plan holds no owner answer
 - **THEN** the builder does not archive the change
+
+#### Scenario: Builder runs the coverage check again after the fix stages
+
+- **WHEN** the fix stages of a change have landed
+- **THEN** the builder runs `spec_coverage.py --change <name>` again
+- **AND** the builder appends its output as a new `Tests:` entry before the archive
 
 #### Scenario: Builder archives a reviewed change
 
@@ -190,13 +220,30 @@ answer for that scenario. When a change passes its review, the builder SHALL run
 
 ### Requirement: The builder moves the plan to the archive with the last branch
 
-Before the last branch of the plan merges, the builder SHALL move the plan to
-`plans/archive/` on that branch.
+Before the last branch of the plan merges, the builder SHALL write the final status block
+(all changes merged, the plan done) and move the plan to `plans/archive/` on that branch.
 
 #### Scenario: Builder archives the plan with the last branch
 
 - **WHEN** the last branch of the plan is about to merge
 - **THEN** the plan is in `plans/archive/` on that branch
+- **AND** its status block says that all changes are merged and the plan is done
+
+### Requirement: The builder gives the reviewer the base branch of the change
+
+The builder SHALL give the reviewer the base branch of the change: `main` for the first
+change of a merge group, and the branch of the change before it for a later change. The
+builder SHALL check each V#, G# and R# of the report with a tool.
+
+#### Scenario: Builder gives the reviewer the base branch of a later change
+
+- **WHEN** the builder runs the reviewer on the second change of a group
+- **THEN** the base branch that it gives is the branch of the first change
+
+#### Scenario: Builder gives the reviewer main for the first change
+
+- **WHEN** the builder runs the reviewer on the first change of a group
+- **THEN** the base branch that it gives is `main`
 
 ### Requirement: The builder carries the framework files that Claude Code reads
 
@@ -233,7 +280,12 @@ and give the install step.
 ### Requirement: The worker reads the design principles that the brief names
 
 The builder SHALL name, in each brief, the design principles that the stage touches. The
-worker SHALL read those principles before it edits.
+worker SHALL read those principles and the `testing` skill before it edits.
+
+#### Scenario: Worker reads the testing skill
+
+- **WHEN** a worker starts a stage
+- **THEN** it has read the `testing` skill before its first edit
 
 #### Scenario: Worker reads the named principles
 

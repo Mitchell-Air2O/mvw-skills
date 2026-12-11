@@ -39,7 +39,10 @@ the project root. Run the installed copy.
    - If a tool is missing, stop. Give the owner the install step from the README.
    - If the OpenSpec version is not 2.3.x, tell the owner and go on.
 3. Find the plan by its file name. Look in the main checkout (the first entry of
-   `git worktree list`) and in each worktree that the list names.
+   `git worktree list`) and in each worktree that the list names. Look also on each
+   local branch that has no worktree: list the branches with
+   `git for-each-ref --format='%(refname:short)' refs/heads`, and check each one with
+   `git ls-tree -r --name-only <branch> -- plans/`.
    - If the plan is on a branch that has not merged, use the copy on the newest of
      those branches.
    - If every branch has merged, use the copy on `main`.
@@ -50,7 +53,7 @@ the project root. Run the installed copy.
      for byte, and delete the original. If the bytes differ, stop and report it. From
      then on, edit the plan in the worktree and commit it there (Decision 3). The first
      commit of the plan's first branch adds it (section 2).
-   - A plan that is already in git: work on its branch, by section 10 if another
+   - A plan that is already in git: work on its branch, by section 11 if another
      worktree holds that branch.
    - If your session already has a worktree on another branch, use that worktree. The
      worktree folder name can differ from the branch name.
@@ -62,7 +65,8 @@ the project root. Run the installed copy.
    title.
 7. Read the project instructions. Find the build command, the review checklist, the
    merge procedure, the declined-designs file, the open-work file and the test guide.
-   From the test guide, take the test commands and the test paths.
+   From the test guide, take the test commands and the test paths. Read the `testing`
+   skill too: you use it where you record the result of a manual check.
 8. If another session started yours (the planner's card), move your session to top
    level. The owner then talks to you alone. See "In Claude Code".
 9. Check the tool version for the worker calls. See "In Claude Code".
@@ -92,7 +96,8 @@ for the change, take it as a proposal and apply the rules below to it.
 - Stage 1 of each change is its test stage. A test worker makes it, with the prompt
   file `.agents/skills/builder/agents/test-worker.md`. It writes the tests of every new
   or changed scenario of the change, and the flow test when the change holds one. The
-  test tasks of all task groups of the change are in this stage. Section 5 sizes it.
+  test tasks of all task groups of the change are in this stage. The sizing rules below
+  apply to it.
 - The implementation stages follow. An implementation worker uses the prompt file
   `.agents/skills/builder/agents/worker.md`.
 - A stage never spans two changes, because each change has its own branch.
@@ -104,7 +109,7 @@ for the change, take it as a proposal and apply the rules below to it.
   as read only. The target is for sizing. It is not a cutoff.
 - A worker reads more than its read list: it opens the code around each edit, and it
   searches. It also reads back the new code that it writes, and works through its build
-  errors. Estimate each stage at about 27k tokens plus about 2.5 times its read list and
+  errors. Estimate each stage at about 50k tokens plus about 2.5 times its read list and
   its new code.
 - Size a stage by the lines that it reads and rewrites, not by its count of tasks. Count
   each diff that it reads. A stage that compares code with a model (a simulation, a
@@ -120,11 +125,13 @@ for the change, take it as a proposal and apply the rules below to it.
   build. Split a stage above about 50 turns, because the worker's turn limit stops it.
 - Put the engine of a new subsystem and its code generator in separate stages. Each one
   writes much new code, and the generator stage reads the landed engine.
-- Join two stages when together they fit the target. A worker starts at about 25k
+- Join two stages when together they fit the target. A worker starts at about 48k
   tokens, so two small stages cost less as one. Keep the other rules of this list.
 - Do not split stages only to run their workers at the same time. Parallel workers save
   time, not tokens. Run two workers at the same time only when neither stage depends on
-  the other and the two stages together do not fit the target.
+  the other and the two stages together do not fit the target. Before you start two
+  workers at the same time, add their estimates and subtract one start cost. If the sum
+  fits the target, join the two stages.
 - A large source file and edits of another kind (web, docs, rule files) are two stages.
   This rule wins over the join rule: do not join the two, also when together they fit
   the target.
@@ -178,7 +185,8 @@ For each stage:
      name;
    - the test commands from the project's test guide: the tests of the change, and the
      tests of each capability that the stage's files touch. The worker runs them at the
-     stage;
+     stage. Add the test paths of the guide, so that the worker knows which files it
+     never edits;
    - the pattern to follow;
    - the helpers to reuse or to add;
    - what done looks like;
@@ -316,10 +324,12 @@ Commit each plan update with the work that it records, or in its own commit.
 
 After the last stage of a change:
 
-1. Run the reviewer on the change (the `reviewer` skill). It runs the verify checks of
+1. Run the reviewer on the change (the `reviewer` skill). Give it the base branch of the
+   change: `main` for the first change of a merge group, and the branch of the change
+   before it for a later change (section 2, step 1). It runs the verify checks of
    `openspec-verify-change`, the project's review checklist and the design principles,
-   and it runs `spec_coverage.py`. Check each V# and R# of its report with a tool. Drop
-   or correct a finding that the check disproves, and say so.
+   and it runs `spec_coverage.py`. Check each V#, G# and R# of its report with a tool.
+   Drop or correct a finding that the check disproves, and say so.
 2. Write the results into the plan under the change as `Review N:`. Name the findings
    by category: V#, G#, R#, F# and P# only.
 3. Run `python3 .agents/skills/testing/scripts/spec_coverage.py --change <name> <test
@@ -337,7 +347,9 @@ After the last stage of a change:
    traces it to its finding. When a fix task comes from an owner message, quote the
    owner's words in the `Source:` line.
 6. Group the fix tasks into stages by section 3, and make them. Review each fix diff as
-   any stage. Run no second full review.
+   any stage. Run no second full review. Then run `spec_coverage.py --change <name>
+   <test paths>` again, as in step 3, and append its output as a new `Tests:` entry. A
+   scenario with no proof still blocks the archive.
 7. Apply the P# picks by the `reviewer` skill.
 8. Archive the change.
    - A V# at CRITICAL blocks the archive. A scenario of an ADDED or MODIFIED requirement
@@ -362,13 +374,20 @@ A merge group is a set of changes that merge together so that `main` stays valid
    commit them:
    - Copy each rejected alternative of the plan that a later change can propose again
      into the project's declined-designs file, if the project has one.
+   - Write the final status block: all changes merged by the merge procedure, the plan
+     done. Do this before the plan moves, because no commit follows the merge.
    - Move the plan to `plans/archive/`. Do every step that the project's plan rules give,
      for example an index of plans or a list of open hardware checks.
 3. Merge the group's branches in order, each by the project's merge procedure. The
    merge commit names what the branch does, and the open manual checks of the change
    (Decision 29).
-4. Append `Merged:` under each change, with the group and the commit. Update the status
-   block. Tell the owner one line for the group.
+4. Record the merge:
+   - If the group is not the last, append `Merged:` under each change, with the group and
+     the commit. Update the status block. Put both edits in the first commit of the next
+     change's branch. That branch starts from `main` after the merge.
+   - If the group is the last, make no plan edit after the merge. The merge commit is the
+     record.
+   - In both cases, tell the owner one line for the group.
 5. The next group starts from `main`.
 
 ## 11. Compaction and a new session
@@ -377,12 +396,20 @@ You keep one session for the whole plan. When your context fills, the session co
 You do not hand off to a new builder at a context limit, and not before a fix round
 (Decision 27).
 
-After a compaction, read the plan's status block and the section of the active change
-again before the next stage.
+After a compaction, and in a new session on resume, read these before the next stage:
+
+- the plan's status block;
+- the heading map of the plan: `rg -n '^#{2,3} ' <plan>`;
+- the section of the active change;
+- the project values of section 1, step 7;
+- the test guide.
+
+Read another section only when the next step needs it. Do not read the whole plan. You
+need to know how to go on, and only as much of what came before as the next step needs.
 
 A new builder session is still possible: a tool that cannot compact, or the owner
-resumes after the old session ended. The new session finds the plan by section 1, step
-3, and resumes from the status block and the active change.
+resumes after the old session ended. Even if the old session is not archived, the new
+session searches for the plan by section 1, step 3, and reads the list above.
 
 - If the plan's branch is checked out in another worktree with no uncommitted change,
   free the branch there. Run `git switch --detach` in that worktree, as

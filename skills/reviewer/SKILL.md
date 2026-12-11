@@ -58,10 +58,12 @@ also gives the plan path and the section.
    `## Decisions`. Read the change folder: `proposal.md`, `design.md`, `tasks.md` and the
    delta specs.
 2. Read the project instructions. Find the project's review checklist, its test guide,
-   its retro queue and its open-work file.
+   its retro queue and its open-work file. Read the `testing` skill.
 3. Find the work: the range `<base>...<branch>`, the branch against its merge base with
-   the base branch. If the change has commits directly on a base branch, take each commit
-   range `<first>^..<last>` from the stage status lines of the plan. Run
+   the base branch. The builder gives you the base branch: `main` for the first change of
+   a merge group, and the branch of the change before it for a later change. If the
+   change has commits directly on a base branch, take each commit range
+   `<first>^..<last>` from the stage status lines of the plan. Run
    `git diff --stat <range>` first. Read the diff one file at a time with
    `git diff <range> -- <file>`. Read the diff of each file one time. For a rename across
    many files, check with a grep for the old term and the new term, not with the full
@@ -74,6 +76,9 @@ also gives the plan path and the section.
    - SUGGESTION is a V# or a G# at SUGGESTION.
 6. Follow the project's review checklist. If the project has none, review for
    correctness, for the project instructions and for the decisions of the plan.
+   Check each new or changed test against the rules of the `testing` skill: one test for
+   each scenario, the tag line, the THEN clauses as asserts, and asserts only on what a
+   caller sees.
 7. Run the coverage check with the test paths of the project's test guide:
    `python3 .agents/skills/testing/scripts/spec_coverage.py --change <name> <test paths>`.
    - A scenario with `NO PROOF` has no test and no manual check. Report a V# at CRITICAL
@@ -123,6 +128,13 @@ It does not need a plan or a change.
 
 The report holds V#, G# and R# only, ranked as in section 1, and the block **Assumptions
 and own decisions**. It has no retro and no P#.
+
+Where the report goes:
+
+- A spec audit that runs inside a plan (for example the baseline step of the planner)
+  writes its report into that plan, under `## Review results`.
+- A spec audit with no plan reports in the chat. Each V# and G# becomes an F# in the
+  project's open-work file. If the project has none, the F# goes to the owner.
 
 ## 3. Retro
 

@@ -102,7 +102,9 @@ gh skill install . --from-local --all --force --agent codex
 ```
 
 `.agents/skills/` and `.claude/skills/` hold installed copies. `.gitignore` excludes
-them. Edit only `skills/`.
+them, so a new worktree has none. In each new worktree, run the two install commands
+above, with `.` and `--from-local`, before you run a skill or its scripts there. Edit
+only `skills/`.
 
 ## Credits
 

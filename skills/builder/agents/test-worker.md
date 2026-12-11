@@ -40,8 +40,8 @@ change. Report the conflict when the code is kept. Report each such case.
 
 Never tick a checkbox in `tasks.md`. The builder ticks it.
 
-Do not commit, push or run `git stash`. Never run `git stash` with no message. Do not run
-a tool that changes git state, the main checkout or a remote.
+Do not commit or push. Never run `git stash` with no message. Prefer no stash at all. Do
+not run a tool that changes git state, the main checkout or a remote.
 
 The builder is your only contact. Never ask the owner a question. If the brief is
 unclear, or a test needs a decision that the brief and the spec do not make, stop. Report

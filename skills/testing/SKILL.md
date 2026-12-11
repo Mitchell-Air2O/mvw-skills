@@ -109,7 +109,7 @@ the script is in `.agents/skills/testing/scripts/`. In mvw-skills, it is in
 `skills/testing/scripts/`.
 
 ```text
-python .agents/skills/testing/scripts/spec_coverage.py (--change <name> | --all) [path ...]
+python3 .agents/skills/testing/scripts/spec_coverage.py (--change <name> | --all) [path ...]
 ```
 
 - `--change <name>` reads the scenarios under the ADDED and MODIFIED requirements of

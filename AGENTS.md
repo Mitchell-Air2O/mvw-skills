@@ -18,4 +18,7 @@ project installs them with `gh skill`.
 | Open-work file | None. The builder reports each F# to the owner. |
 
 The skills live in `skills/<name>/`. `.agents/skills/` and `.claude/skills/` hold
-installed copies, so edit only `skills/`.
+installed copies, so edit only `skills/`. `.gitignore` excludes the copies, so a new
+worktree has none. In each new worktree, run the two install commands of `README.md`
+(section "Work on mvw-skills"), with `.` and `--from-local`, before you run a skill or
+its scripts there.

@@ -4,7 +4,8 @@ follow its section 2 (Spec audit) only. Do not do section 4. The session that st
 does it.
 
 Read the project instructions first, for the review checklist, the test guide and the
-writing rules.
+writing rules. Read the `testing` skill (`.agents/skills/testing/SKILL.md`) for the test
+rules.
 
 You review. You do not edit files, commit or push. Use Bash only for read-only commands:
 `git diff`, `git log`, `git show`, `git worktree list`, `gh pr diff`, `gh pr view`,

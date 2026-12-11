@@ -27,6 +27,9 @@ Check: Read a decision in the `design.md` that the planner writes. It has a `Che
 spec: workflow/planner / Design decision records the rejected alternatives
 Check: Make the planner reject an alternative. You see the alternative and the reason under the decision that rejected it.
 
+spec: workflow/planner / Decision that prescribes a command quotes its run
+Check: Let the planner write a decision that prescribes a command. The `Checked:` line quotes the output of that exact command, with every flag. A run of a variant is not enough.
+
 spec: workflow/planner / Plan layout puts the status block under the title
 Check: Open a plan that the planner writes. The status line, the changes table and the next-step line come before the first `## ` heading.
 
@@ -78,6 +81,12 @@ Check: Let the planner finish a plan and its change folders. You see `plan_check
 spec: workflow/planner / Baseline change holds only added requirements
 Check: Run `/planner baseline <area>`. Each change of the plan holds only ADDED requirements. A behavior that you do not intend is a separate fix change.
 
+spec: workflow/planner / Baseline plan names who runs the spec audit
+Check: Run `/planner baseline <area>`. The plan says that the builder runs the reviewer's spec audit after the test stage of the baseline change, and that the report goes into the plan.
+
+spec: workflow/planner / Planner reads the heading map after a compaction
+Check: Let the planner session compact. The planner runs `rg -n '^#{2,3} ' <plan>` and reads only the sections that the next step needs. It does not read the whole plan.
+
 
 ## builder
 
@@ -96,6 +105,18 @@ Check: Let a stage land. The checkbox of each task of the stage is ticked in `ta
 spec: workflow/builder / Builder branches inside a group
 Check: Start the second change of a group. Its branch starts from the tip of the branch of the first change.
 
+spec: workflow/builder / Builder gives the reviewer main for the first change
+Check: Let the builder run the reviewer on the first change of a group. The base branch that it gives is `main`.
+
+spec: workflow/builder / Builder gives the reviewer the base branch of a later change
+Check: Let the builder run the reviewer on the second change of a group. The base branch that it gives is the branch of the first change.
+
+spec: workflow/builder / Builder records an earlier group's merge in the next branch
+Check: Let a group that is not the last merge. The first commit of the next change's branch appends `Merged:` under each change of the group.
+
+spec: workflow/builder / Builder makes no plan edit after the last merge
+Check: Let the last group of a plan merge. The builder makes no plan edit and no commit after the merge. The merge commit is the record.
+
 spec: workflow/builder / Builder runs the group check before it merges
 Check: Let the last change of a group pass its review. You see the build, the full suite and the flow test run. The builder merges the branches in order only after all three pass.
 
@@ -103,7 +124,7 @@ spec: workflow/builder / Builder splits a change into stages by size
 Check: Give the builder a change larger than about 200k tokens. It splits the change into more stages with one worker each, and records the stages under the change in the plan.
 
 spec: workflow/builder / Builder briefs a worker with the rules that apply
-Check: Read a brief that the builder writes. It holds the gopher answers that the stage needs, names the design principles that the stage touches, and names the test commands of the test guide.
+Check: Read a brief that the builder writes. It holds the gopher answers that the stage needs, names the design principles that the stage touches, and names the test commands and the test paths of the test guide.
 
 spec: workflow/builder / Builder reports a deviation
 Check: Make a worker report a deviation from a spec. The builder records it in the plan under the change and tells you.
@@ -124,10 +145,13 @@ spec: workflow/builder / Worker runs the tests of its change
 Check: Let a worker finish a stage. It has run the tests of the change and of each capability that its files touch.
 
 spec: workflow/builder / Builder reads the plan after a compaction
-Check: Let the builder session compact. Before the next stage, the builder reads the status block and the active change section of the plan.
+Check: Let the builder session compact. Before the next stage, the builder reads the status block, the heading map, the active change section, the project values and the test guide. It does not read the whole plan.
 
 spec: workflow/builder / New builder frees a branch in a clean worktree
 Check: Start a new builder session while a clean worktree holds the plan branch. The builder runs `git switch --detach` in that worktree and checks the branch out in its own.
+
+spec: workflow/builder / New builder finds a plan on a branch with no worktree
+Check: Leave the plan on an unmerged local branch that no worktree holds, then start a new builder session. The builder finds the plan with `git ls-tree -r --name-only <branch> -- plans/` and uses the copy on that branch.
 
 spec: workflow/builder / New builder stops on a dirty worktree
 Check: Start a new builder session while the worktree of the plan branch has uncommitted changes. The builder stops and asks you.
@@ -135,11 +159,14 @@ Check: Start a new builder session while the worktree of the plan branch has unc
 spec: workflow/builder / Builder blocks the archive of an unproved scenario
 Check: Leave a scenario with no test and no manual check, and no owner answer in the plan. The builder does not archive the change.
 
+spec: workflow/builder / Builder runs the coverage check again after the fix stages
+Check: Let the fix stages of a change land. The builder runs `spec_coverage.py --change <name>` again and appends its output as a new `Tests:` entry before the archive.
+
 spec: workflow/builder / Builder archives a reviewed change
 Check: Let a change pass its review with a test or a manual check for every scenario. The builder archives it with "Sync now". `openspec validate --specs --strict` passes before the commit.
 
 spec: workflow/builder / Builder archives the plan with the last branch
-Check: Before the last branch of a plan merges, look at that branch. The plan is in `plans/archive/`.
+Check: Before the last branch of a plan merges, look at that branch. The plan is in `plans/archive/`, and its status block says that all changes are merged and the plan is done.
 
 spec: workflow/builder / Builder frontmatter declares both hooks
 Check: Load the builder skill in Claude Code. Its frontmatter names the PreToolUse hook for `stash_guard.py` and the PostToolUse hook for `context_report.py`.
@@ -151,7 +178,10 @@ spec: workflow/builder / Builder reports a newer release
 Check: Start a builder session while `gh skill update --dry-run` reports a newer release. The builder tells you and goes on.
 
 spec: workflow/builder / Worker reads the named principles
-Check: Give a worker a brief that names design principles. You see the worker read them before its first edit.
+Check: Give a worker a brief that names design principles. You see the worker read them, and the `testing` skill, before its first edit.
+
+spec: workflow/builder / Worker reads the testing skill
+Check: Start a worker on a stage. You see the worker read the `testing` skill before its first edit.
 
 
 ## reviewer
@@ -179,6 +209,18 @@ Check: Review code with a comment that is long or restates the code. The review 
 
 spec: workflow/reviewer / Spec audit reports no retro
 Check: Run `/reviewer spec:all`. The report holds V#, G# and R# only, and the reviewer has run `spec_coverage.py --all`.
+
+spec: workflow/reviewer / Spec audit inside a plan writes into the plan
+Check: Let a spec audit run inside a plan, for example the baseline step of the planner. The report goes into that plan under `## Review results`.
+
+spec: workflow/reviewer / Spec audit with no plan reports in the chat
+Check: Run `/reviewer spec:all` with no plan. The report is in the chat. Each V# and G# becomes an F# in the open-work file, or goes to you if the project has none.
+
+spec: workflow/reviewer / Review checks a new test against the testing rules
+Check: Review a change that adds a test. The reviewer reads the `testing` skill and checks the test against its rules. A test that breaks a rule is a finding.
+
+spec: workflow/reviewer / Reviewer uses the base branch that the builder gives
+Check: Run the reviewer on the second change of a group, with the branch of the first change as the base. The reviewer reads the diff against that branch, not against `main`.
 
 spec: workflow/reviewer / Reviewer opens an issue for an approved proposal
 Check: Approve a framework P#. The reviewer opens an issue with the label `proposal`. The issue names the ID, the target file, the change text and the evidence.

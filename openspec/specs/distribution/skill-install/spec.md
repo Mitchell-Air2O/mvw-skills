@@ -3,8 +3,8 @@
 ## Purpose
 
 mvw-skills is a standard Agent Skills repository. A project installs the skills and
-updates them with one `gh skill` command, and commits the result, so the skills are
-agent-neutral and need no clone of mvw-skills on the PC.
+updates them with two `gh skill` commands (one for each agent folder), and commits the
+result, so the skills are agent-neutral and need no clone of mvw-skills on the PC.
 
 ## Requirements
 
@@ -108,8 +108,8 @@ The mvw skill folders SHALL stay after `openspec update`.
 ### Requirement: The skills check for a newer release at start
 
 The planner and the builder SHALL run `gh skill update --dry-run` at start. If a newer
-release exists, they SHALL tell the owner and go on. The owner SHALL run the install
-command and commit.
+release exists, they SHALL tell the owner and go on. The owner SHALL run the two install
+commands and commit.
 
 #### Scenario: Newer release does not stop a session
 

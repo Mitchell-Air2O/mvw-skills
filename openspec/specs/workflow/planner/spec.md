@@ -51,13 +51,19 @@ Each change MUST carry a spec delta, and the planner MUST NOT set `skip_specs`.
 Each decision in a `design.md` SHALL carry a `Checked:` line or an `Assumption:` line.
 Each decision SHALL name the design principles that it applies or breaks, and SHALL list
 the alternatives that it rejected, each with the reason. A decision that breaks a
-principle MUST give the reason.
+principle MUST give the reason. When a decision prescribes a command, its `Checked:` line
+SHALL quote the output of that exact command.
 
 #### Scenario: Design decision names its evidence and principles
 
 - **WHEN** the planner writes a decision in `design.md`
 - **THEN** the decision has a `Checked:` or an `Assumption:` line
 - **AND** the decision names the design principles that it applies or breaks
+
+#### Scenario: Decision that prescribes a command quotes its run
+
+- **WHEN** a decision prescribes a command
+- **THEN** its `Checked:` line quotes the output of that exact command, with every flag
 
 #### Scenario: Design decision records the rejected alternatives
 
@@ -212,7 +218,9 @@ NOT stop for a different OpenSpec version, and MUST tell the owner.
 The planner SHALL run `plan_check.py` on the plan before it asks the owner for approval.
 The planner SHALL hand off one builder card for the whole plan. In a baseline session,
 the planner SHALL map the area with gophers and SHALL ask the owner to confirm each
-behavior as intended. A baseline change MUST hold only ADDED requirements.
+behavior as intended. A baseline change MUST hold only ADDED requirements. The builder
+SHALL run the reviewer's spec audit after the test stage of the baseline change, and the
+report SHALL go into the plan.
 
 #### Scenario: Planner checks the plan before approval
 
@@ -225,6 +233,25 @@ behavior as intended. A baseline change MUST hold only ADDED requirements.
 - **WHEN** the owner runs `/planner baseline <area>`
 - **THEN** each change of the plan holds only ADDED requirements
 - **AND** a behavior that the owner does not intend becomes a separate fix change
+
+#### Scenario: Baseline plan names who runs the spec audit
+
+- **WHEN** the owner runs `/planner baseline <area>`
+- **THEN** the plan says that the builder runs the reviewer's spec audit after the test
+  stage of the baseline change
+- **AND** the report goes into the plan
+
+### Requirement: The planner reads only what the next step needs after a compaction
+
+After a compaction, the planner SHALL list the headings of the plan with
+`rg -n '^#{2,3} ' <plan>` and SHALL read only the sections that the next step needs. It
+MUST NOT read the whole plan.
+
+#### Scenario: Planner reads the heading map after a compaction
+
+- **WHEN** the planner session compacts
+- **THEN** the planner lists the headings of the plan and reads only the sections that the
+  next step needs
 
 ### Requirement: plan_check accepts a plan that meets the format
 

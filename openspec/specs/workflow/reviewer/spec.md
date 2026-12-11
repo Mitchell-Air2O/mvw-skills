@@ -76,13 +76,49 @@ code that it explains, by length or by restating the code, SHALL be a V# against
 
 `/reviewer spec:<capability>` and `/reviewer spec:all` SHALL review the code against each
 requirement and scenario of `openspec/specs/`, and SHALL run `spec_coverage.py --all`. The
-report SHALL hold V#, G# and R# only, and no retro.
+report SHALL hold V#, G# and R# only, and no retro. A spec audit inside a plan SHALL write
+its report under `## Review results` of that plan. With no plan, it SHALL report in the
+chat.
 
 #### Scenario: Spec audit reports no retro
 
 - **WHEN** the owner runs `/reviewer spec:all`
 - **THEN** the report holds V#, G# and R# only
 - **AND** the reviewer has run `spec_coverage.py --all`
+
+#### Scenario: Spec audit inside a plan writes into the plan
+
+- **WHEN** a spec audit runs inside a plan, for example the baseline step of the planner
+- **THEN** its report goes into that plan under `## Review results`
+
+#### Scenario: Spec audit with no plan reports in the chat
+
+- **WHEN** a spec audit runs with no plan
+- **THEN** the report is in the chat
+- **AND** each V# and G# becomes an F# in the project's open-work file, or goes to the
+  owner if the project has none
+
+### Requirement: The reviewer checks each new test against the testing rules
+
+The reviewer SHALL read the `testing` skill. It SHALL check each new or changed test
+against its rules: one test for each scenario, the tag line, the THEN clauses as asserts,
+and asserts only on what a caller sees.
+
+#### Scenario: Review checks a new test against the testing rules
+
+- **WHEN** a change adds or changes a test
+- **THEN** the reviewer reads the `testing` skill and checks the test against its rules
+- **AND** a test that breaks a rule is a finding
+
+### Requirement: The reviewer takes the base branch from the builder
+
+The reviewer SHALL review the range from the base branch that the builder gives to the
+branch of the change. It MUST NOT assume `main`.
+
+#### Scenario: Reviewer uses the base branch that the builder gives
+
+- **WHEN** the builder names the branch of an earlier change as the base
+- **THEN** the reviewer reads the diff against that branch, not against `main`
 
 ### Requirement: A framework proposal becomes an issue only after the owner approves it
 

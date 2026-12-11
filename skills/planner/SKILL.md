@@ -120,7 +120,9 @@ Do the start check and read the project values (sections 1 and 2). Then:
    manual check. The change edits test code only, never product code.
 5. A new test that fails shows code that differs from the confirmed behavior. That is a
    V#, and it becomes a separate fix change.
-6. The reviewer's spec audit checks each requirement against the code.
+6. The builder runs the reviewer's spec audit after the test stage of the baseline
+   change. The audit checks each requirement against the code. Its report goes into the
+   plan.
 7. The archive merges the requirements into `openspec/specs/`.
 
 A scenario with no test and no manual check blocks the archive, so step 4 is not optional.
@@ -256,8 +258,8 @@ The `testing` skill gives the tag rule. In a tag, the placeholders are `<capabil
 Name a decision "Decision N" in full, never "D" with a number, because a review report
 names its findings with a letter and a number. A decision that rests on a fact about the
 code or a tool (an API is safe in an interrupt, a function is inline, a call is
-thread-safe) has a `Checked:` line or an `Assumption:` line. A plan line that says `Assumption:` is not a fact. Never state
-it as a fact in another file.
+thread-safe) has a `Checked:` line or an `Assumption:` line. A plan line that says
+`Assumption:` is not a fact. Never state it as a fact in another file.
 
 - A `Checked:` line gives the output of the tool, not a summary of it. It names a command
   or a `file:line`.
@@ -273,6 +275,9 @@ it as a fact in another file.
 - A decision that states a derived number (a fraction, a time, a count from other values)
   states how it was computed. Check it against the definitions in the other decisions.
 - A decision that states what a build check does cites the rule line that says so.
+- When a decision prescribes a command, run that exact command, with every flag, and
+  quote its output in the `Checked:` line. Run it in a scratch repository if it changes
+  state. A run of a variant does not prove the command.
 
 ## 9. Write the plan
 
@@ -401,6 +406,9 @@ in a planner session unless the owner asks for one.
 
 The owner can correct the written plan. Write each correction into the plan at once, so
 that a compaction does not lose it. Then run the checks of this section again.
+
+After a compaction, run `rg -n '^#{2,3} ' <plan>` and read only the sections that the
+next step needs. Do not read the whole plan.
 
 ## 11. Hand off
 

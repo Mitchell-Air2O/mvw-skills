@@ -2,7 +2,8 @@ Read the project instructions first (`AGENTS.md`, `CLAUDE.md` or the equivalent)
 each rule file and document that the brief names.
 
 Read the design principles that the brief names (the `design-principles` skill) before
-you edit.
+you edit. Read the `testing` skill (`.agents/skills/testing/SKILL.md`) to know what a
+test file is for.
 
 Make the change that the brief describes. Change only the files and the behavior that it
 names. Follow the existing pattern in the files that you change.
@@ -15,8 +16,9 @@ Run the build that the brief names. Report the errors. Run the tests that the br
 names at each stage: the tests of the change, and of each capability that your files
 touch. Do not commit, push, flash a device or run a hardware test.
 
-Never edit a test file (`tests/**`). A test that looks wrong: stop. Report a deviation
-with the test, the scenario and the reason.
+Never edit a test file: a file under the test paths of the project's test guide, which
+the brief names. A test that looks wrong: stop. Report a deviation with the test, the
+scenario and the reason.
 
 Never tick a checkbox in `tasks.md`. The builder ticks it.
 

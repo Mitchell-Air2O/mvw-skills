@@ -2,11 +2,13 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 14 of 14 done (see `## Stages`). Review 1 done (see `## Review results`).
+Stages 1 to 15 done (see `## Stages`). Review 1 done; fix stage 15 done (see
+`## Review results`).
 
-**Next step:** The owner answers the findings of review 1 by ID (fix, defer or drop;
-P#: approve or decline). Then the builder makes the fixes, opens an issue for each
-approved P# (Decision 12), and asks the close-out question. The builder follows the builder skill at
+**Next step:** The owner decides the open items of review 1: D4, D5, D7, R1 with the
+one-command question, R5, R7 and R12 (see `## Review results`, "Answers"). Then the
+builder runs the test stage (R6, P4 and each approved test), makes task 38 (D1) and the
+other approved fixes, and asks the close-out question. The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1383,6 +1385,7 @@ because this session has no `workflow:worker` agent type.
 | 12 | 14 | worker: Sonnet, low | done 2026-12-11: `fa89867`; worker 65k |
 | 13 | 15, 16 | builder | done 2026-12-11: outside the repository, no commit |
 | 14 | 17 | builder | done 2026-12-11: `14cad32` |
+| 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `STAGE15`; worker 127k |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1782,4 +1785,93 @@ rerun it with the check removed. The checks of the reviewer: pytest 76 passed,
   is stripped) match the spec, and the stage 12 finding (Decisions 2, 15 and 21 show one
   command) is recorded by the stage 11 entry, so neither is reported.
 
-Answers: pending (the owner answers by ID).
+Answers, 2026-12-11 (owner, by number of the builder's list):
+
+- Fix: D1, D2, D3, D6, R2, R3, R4 ("lets double check the proper context is being read.
+  So even if S11 tells not to archive the old session, we'll still search the plan on
+  resume."), R6, R8, R10, R11, R13, C1 ("it should reflect the current state"), C2, C3,
+  C4, C5, C6. R9: "It can go in the corresponding plan doc I think."
+- Drop: R14.
+- Defer: R15. It becomes F9 (was R15).
+- Approve, and implement on this branch, because mvw-skills is the framework repository
+  (owner: "Since we're in the framework repo, lets just implement or defer the
+  proposals now."): P1, P2, P3, P4, P5. P5 applies to the planner and the builder
+  ("Both only need to know how to proceed, not everything that came before").
+- Open, after the builder's answers: D4, D5, D7, R1 with C1's one-command question, R5,
+  R7, R12 ("The agents and claude files should be included in the mvw framework repo,
+  and they can get pulled with the skills into whatever project. They shouldn't replace
+  any existing agent files in a project, but be appended?").
+- F8 goes to the owner; mvw-skills has no open-work file.
+
+### Fix tasks of review 1
+
+Fix stage 15 (worker: Sonnet, medium) makes tasks 18 to 37. Task 38 (D1) waits for the
+test stage, because the P4 test must fail first.
+
+- Task 18 (Source: D2): `skills/builder/SKILL.md` section 10 writes the final status
+  block on the last branch before the merge, and drops the post-merge plan edit for the
+  last group; the merge commit is the record. For an earlier group, the `Merged:` entry
+  goes into the first commit of the next change's branch.
+- Task 19 (Source: D3): `skills/builder/SKILL.md:53-54` points at section 11, not 10.
+- Task 20 (Source: D6): the worker (`agents/worker.md`), the reviewer (`SKILL.md` and
+  `agents/reviewer.md`) and the builder read the `testing` skill where Decision 33 says;
+  the reviewer checks each new test against its test rules.
+- Task 21 (Source: R2): mvw-skills `AGENTS.md` and `README.md` say that a new worktree
+  has no installed copies, and that the two install commands with `--from-local` run in
+  it before its scripts run.
+- Task 22 (Source: R3, R4, P5): `skills/builder/SKILL.md` sections 1 and 11: the plan
+  search also finds a plan on a branch with no worktree; after a compaction or on a
+  resume, the builder reads the status block, the heading map (`rg -n '^#{2,3} '`), the
+  active change, the project values and the test guide, and other sections only when a
+  step needs them. `skills/planner/SKILL.md` gets the same compaction rule.
+- Task 23 (Source: R8): `skills/builder/SKILL.md` section 9 gives the reviewer the base
+  branch: `main` for the first change of a group, the branch of the change before it for
+  a later change.
+- Task 24 (Source: R9): `skills/reviewer/SKILL.md`: a spec audit inside a plan writes
+  its report into that plan under `## Review results`; a spec audit with no plan reports
+  in the chat, and each V# and G# becomes an F# in the open-work file.
+  `skills/planner/SKILL.md:123` baseline step names who runs the audit.
+- Task 25 (Source: R10): `skills/builder/SKILL.md` section 9 checks each V#, G# and R#.
+- Task 26 (Source: R11): `skills/builder/SKILL.md` section 9 runs `spec_coverage.py
+  --change` again after the fix stages, before the archive.
+- Task 27 (Source: R13): `skills/builder/agents/worker.md:18` names the test paths of the
+  project's test guide, not `tests/**`.
+- Task 28 (Source: C1): `openspec/specs/distribution/skill-install/spec.md:6,113` name
+  the two install commands.
+- Task 29 (Source: C2): `skills/builder/SKILL.md:95` points at section 3.
+- Task 30 (Source: C4): `skills/testing/SKILL.md:112` uses `python3`.
+- Task 31 (Source: C5): rewrap `skills/planner/SKILL.md:257-262`.
+- Task 32 (Source: C6): `skills/builder/agents/test-worker.md:43` forbids only a stash
+  with no message, as `worker.md` does.
+- Task 33 (Source: P1): `skills/planner/SKILL.md` section 8 gets the P1 bullet.
+- Task 34 (Source: P2): `skills/builder/SKILL.md:107,123` use the start cost of 50k and
+  48k.
+- Task 35 (Source: P3): `skills/builder/SKILL.md:125-127` gets the P3 join rule.
+- Task 36: the specs and `tests/MANUAL_CHECKS.md` follow tasks 18 to 35.
+- Task 37 (builder, outside the repository; Source: C3): `GitHub/AGENTS.md:27` gives the
+  full `openspec init` command.
+- Task 38 (Source: D1, after the P4 test): the skill texts state each rule in place of
+  "Decision N".
+
+### Fix stage results
+
+- 2026-12-11, task 37 (builder, outside the repository): `GitHub/AGENTS.md` step 2 now
+  gives `openspec init --scope project --tools claude,codex,gemini,cursor`.
+- 2026-12-11, facts for the owner's questions (builder): Claude Code loads project skills
+  only from `.claude/skills/` and follows a symlink there (code.claude.com/docs/en/skills);
+  `${CLAUDE_SKILL_DIR}` is not documented in hook commands, `$CLAUDE_PROJECT_DIR` is
+  (code.claude.com/docs/en/hooks); a PreToolUse exit 2 blocks the call, another non-zero
+  exit is a non-blocking notice. `gh skill install` with no `--agent` takes
+  `github-copilot` when it runs non-interactively, which writes `.agents/skills/`
+  (`gh skill install --help`). Each subagent's `.meta.json` holds the `description` of
+  its `Agent` call, for example "Stage 10: rewrite the reviewer skill".
+- 2026-12-11, stage 15 (tasks 18 to 36, worker: Sonnet, medium, 127k): done. Worker
+  decision, accepted: task 29 says "The sizing rules below apply to it", because the
+  sentence is inside section 3. The worker added 14 scenarios (158 to 172) and one manual
+  check for each; task 25 (G# check) has no scenario of its own, because the requirement
+  "The builder gives the reviewer the base branch of the change" states it. The builder
+  rewrapped one paragraph in `worker.md` and two requirement paragraphs in
+  `openspec/specs/workflow/builder/spec.md`.
+- Verify: `openspec validate --specs --strict` 6 passed; `spec_coverage.py --all tests`
+  "172 scenarios, 0 with no proof, 0 stray tags", exit 0; `python -m pytest` 76 passed;
+  no new line over 93 columns; no test file changed except `tests/MANUAL_CHECKS.md`.
