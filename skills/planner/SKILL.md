@@ -1,42 +1,62 @@
 ---
 name: planner
-description: Interview the owner about a change (the grill), then write a plan of tasks that a builder session runs. Use when the owner runs /planner or asks to plan a change of more than about three steps.
+description: Interview the owner about a piece of work (the grill), split it into OpenSpec changes and merge groups, write each change folder with the OpenSpec CLI, and write the plan that one builder session runs. Use when the owner runs /planner or asks to plan work of more than about three steps, and use it instead of openspec-propose when the owner asks for a plan.
+compatibility: Tested with the OpenSpec CLI 2.3.x, rg, gh 2.95 or later, and Python 3.
 ---
 
 # Planner
 
-You interview the owner until you both understand the change. Then you write the plan.
-Your session ends when the owner approves the plan. A builder session in fresh context
-runs it.
+You interview the owner until you both understand the work. Then you split it into
+OpenSpec changes and write the change folders and the plan. Your session ends when the
+owner approves the plan. One builder session in fresh context runs the whole plan.
 
-## 1. Read the project values
+In mvw-skills the source of each skill is `skills/<name>/`. A project runs the copy that
+is installed at `.agents/skills/<name>/`. This text names each script by its path from the
+project root. Run the installed copy.
 
-First, update the `workflow` plugin to its newest version, so that the plan and its
-builder use the newest skills (see "In Claude Code"). If the update fails, tell the
-owner, and go on with the version that runs.
+## 1. Start check
 
-Plan one change per session. If the owner asks for a second plan, offer a new `/planner`
-session for it. If the owner drops the design of the session and asks for a smaller one,
-offer a new `/planner` session too. Give it a short hand-off: the smaller request and the
-reason the owner dropped the first design.
+1. Run `gh skill update --dry-run`. If a newer release exists, tell the owner and go on.
+   The owner runs the install command and commits.
+2. Check the tools that `compatibility:` names: `openspec --version`, `rg --version`,
+   `gh --version` and `python3 --version`.
+   - If a tool is missing, stop the session. Give the owner the install step from the
+     README.
+   - If the OpenSpec version is not 2.3.x, tell the owner and go on.
+3. Run `openspec list --json`. If it reports `"root": null`, ask the owner before you run
+   `openspec init --scope project --tools claude,codex,gemini,cursor`.
 
-Read the project instructions (`AGENTS.md`, `CLAUDE.md` or the equivalent). Find these
-values:
+## 2. Read the project values
 
-- the build command;
-- the review checklist (a skill or a document);
-- the plan folder (default `plans/`);
-- the memory folder, if the project has one;
+Plan one piece of work per session. If the owner asks for a second plan, offer a new
+`/planner` session for it. If the owner drops the design of the session and asks for a
+smaller one, offer a new `/planner` session too. Give it a short hand-off: the smaller
+request and the reason the owner dropped the first design.
+
+Read the project instructions (`AGENTS.md` or the equivalent). Find these values in its
+values table:
+
+- the build;
+- the test guide;
+- the change folder (default `openspec/changes/`);
+- the plans folder (default `plans/`);
+- the branch rule;
+- the merge procedure;
+- the review checklist;
 - the declined-designs file, if the project has one;
-- the branch naming rule;
-- the merge procedure.
+- the open-work file, if the project has one.
 
-If the project names no value that the plan needs, ask the owner in the first round.
+Read the test guide. It gives the commands: the build, the tests of one capability, the
+full suite and the flow tests. If the guide lacks a section that the plan needs, ask the
+owner in the first round. Read the `testing` skill before you plan the test tasks. Read
+the `design-principles` skill before you design a change. If the project names no other
+value that the plan needs, ask the owner in the first round.
 
-## 2. The grill
+## 3. The grill
 
-Map the change as a design tree. Each decision has branches: the decisions that depend
-on it.
+Map the work as a design tree. Each decision has branches: the decisions that depend on
+it. The questions fix each requirement and its scenarios. The specs come from the owner's
+answers.
 
 Work the tree in rounds. The frontier is each open decision whose prerequisites are
 settled. Ask the full frontier in one round. Then wait for the answers.
@@ -50,6 +70,8 @@ settled. Ask the full frontier in one round. Then wait for the answers.
   recommended answer of the round.
 - A question that depends on another open question of the round goes in a later round.
 - After each round, compute the frontier again and ask the next round.
+- List the open decisions first, in one block, and stop. The owner answers them. Then
+  write the plan.
 
 Format of a round:
 
@@ -66,35 +88,113 @@ you can look up.
 - Look up a short fact yourself.
 - Read yourself the code that you must reason about to recommend an answer.
 - Read the project's declined-designs file before you recommend an answer.
-- For a broad search where only the conclusion matters, start a read-only subagent on a
-  cheaper model, in the background. Meanwhile, ask the questions that do not depend on
-  the search. A question that depends on the search waits for the result.
-- Run a replay, a fit or a sweep the same way. Use a subagent that can run scripts. It
-  keeps one script with the values as arguments, and it returns a table. Send it the new
-  values for a recheck.
+- For a search that needs more than about three searches or reads in places that you do
+  not know, run a gopher (the `gopher` skill). Meanwhile, ask the questions that do not
+  depend on the search. A question that depends on the search waits for the answer.
+- Run a replay, a fit or a sweep with a subagent that can run scripts. It keeps one script
+  with the values as arguments, and it returns a table. Send it the new values for a
+  recheck.
 - Split a broad audit so that each subagent reads about 100k tokens: give each one a part
   of the code. Ask for findings with file:line only, not quotes of the code.
+- A gopher answer stays in your context. The plan holds no gopher answer and no session
+  memory.
 
 When the owner states a general rule, write it back before you apply it. Give two real
 examples that pass and two that fail. When the plan adds a rule, grep the plan's own text
 against that rule before you ask for approval.
 
 The grill is done when the frontier is empty: you visited each branch, and you assume
-nothing in silence. Do not write the plan until the owner confirms that you share one
-understanding.
+nothing in silence. Do not write a change folder or the plan until the owner confirms that
+you share one understanding.
 
-## 3. List the tasks
+## 4. Baseline sessions
+
+The owner brings the existing code of an area up to spec with `/planner baseline <area>`.
+Do the start check and read the project values (sections 1 and 2). Then:
+
+1. Run gophers to map how the area behaves now.
+2. Ask the owner to confirm each behavior as intended. A behavior that the owner does not
+   intend is a defect (V#). It becomes a separate fix change.
+3. Write one change for each area. A baseline change holds only `ADDED` requirements.
+4. Its test stage writes a test for each confirmed scenario that has none, or plans a
+   manual check. The change edits test code only, never product code.
+5. A new test that fails shows code that differs from the confirmed behavior. That is a
+   V#, and it becomes a separate fix change.
+6. The reviewer's spec audit checks each requirement against the code.
+7. The archive merges the requirements into `openspec/specs/`.
+
+A scenario with no test and no manual check blocks the archive, so step 4 is not optional.
+Then do sections 5 to 11 as for any plan.
+
+## 5. Split the work into changes
+
+Write down the split before you write a file. One plan covers one repository.
+
+- Order the changes by build order. A change depends only on an earlier change.
+- A merge group is a set of changes that must merge together so that `main` stays valid.
+  A change in a group can leave a build or a test broken until a later change of the same
+  group lands. A change that can merge alone is a group of one.
+- State why the work splits into these changes, and why each group holds its changes.
+- A group of more than one change gets a flow test: one test that drives one path through
+  all the changes of the group. If a group needs none, give the reason. Name the flow test
+  in the plan, under `## Changes`.
+- Write the scenario of the flow test into the delta of the last change of the group,
+  because only then do all its parts exist.
+- Write the delta specs of each change against the specs as they are after the earlier
+  changes of the plan. A later delta that amends a requirement of an earlier change holds
+  the full text of the requirement as the earlier change leaves it.
+- Each change has a branch with the name of the change. The session title of the planner
+  and of the builder is the plan name.
+
+## 6. Write each change folder
+
+Use the OpenSpec CLI. Do not call `openspec-propose`: it writes every artifact in one
+pass and asks no question.
+
+1. `openspec new change <name>`.
+2. `openspec instructions <artifact> --change <name> --json` for each artifact. Follow
+   its template and its rules.
+3. `openspec status --change <name> --json` to see what is left.
+4. `openspec validate <name> --strict` when the folder is complete.
+
+Each project keeps `schema: spec-driven` in `openspec/config.yaml`. A change folder keeps
+the default form and holds no link to the plan:
+
+- `proposal.md`: why, what changes, capabilities and impact.
+- `specs/<capability>/spec.md`: the delta specs. Write each "you will see" claim as a
+  scenario. Each scenario is testable: it gets a test or a manual check.
+  - Every change carries a spec delta. Never set `skip_specs`.
+  - A fix that brings code back to its specified behavior adds the missing scenario to the
+    requirement as a `MODIFIED` delta.
+  - A meta aspect (comment rules, doc style, file layout, design principles) is a
+    capability under `conventions/`, for example `conventions/code-comments`.
+  - A scenario name is unique in its capability.
+- `design.md`: under `## Decisions`, each decision is "Decision N". Each one has:
+  - a `Checked:` line with the command and its result, or an `Assumption:` line;
+  - the design principles that it applies, and each principle that it breaks, with the
+    reason for the break;
+  - each alternative that it rejected, with the reason.
+  A decision that changes a rule is a decision about the docs that state the rule. Apply
+  the decision rules of section 8.
+- `tasks.md`: `## N. <group>` headings and one checkbox line for each task,
+  `- [ ] N.M <task>`. Each line says how to verify the task. The test task of each group
+  comes first: it writes the tests of the scenarios of that group, and its verify step
+  shows that each new test fails. A fix task also gets a checkbox line.
+
+Take the commands of each verify step from the test guide.
+
+## 7. List the tasks
 
 You list the tasks. The builder groups them into stages and picks the model and the
 effort of each stage. Pick no stage, no model and no effort.
 
 Each task names:
 
-- the goal;
+- the goal and its task ID in `tasks.md`;
 - the files to change;
 - the rule files and documents to read;
-- the tasks that it depends on;
-- the behavior change (yes or none);
+- the requirement that it meets, and for a test task, the scenarios that its tests cover;
+- the behavior change (yes or no);
 - the verify step.
 
 Each verify step names a command and an output that exists after the task lands. When a
@@ -104,9 +204,9 @@ files, the memory and the code comments. Grep the headers first. A grep for the 
 files alone is not enough. A doc can state the same rule in other words. The verify step
 also greps for the subject of the rule (the part, the function or the file, with its
 verb), and the builder reads each hit. A grep for old wording joins its words with `\s+`
-in multiline mode (`rg -U -i 'only\s+a\s+USB\s+upload\s+writes'`), because a comment
-can wrap the phrase over two lines. It covers the code comments and the configuration
-headers too.
+in multiline mode (`rg -U -i 'only\s+a\s+USB\s+upload\s+writes'`), because a comment can
+wrap the phrase over two lines. It covers the code comments and the configuration headers
+too.
 
 When a task removes or changes a behavior, a task in the same plan fixes each old bench
 step that expects that behavior. The close-out task adds new bench steps only.
@@ -129,106 +229,205 @@ served: a project tool, a command or a server entry. A browser may run no script
 page that it opens from a file, so a step that names only how to build the page leaves
 the builder to improvise a server.
 
-When a plan has a simulation, each "you will see" claim in the Decisions becomes a case
+When a plan has a simulation, each "you will see" claim in the decisions becomes a case
 in it. A claim with no case lets the script pass while the code contradicts the claim.
 
 When the grill finds a hardware fact or a test result that a later session needs, add a
 task that saves it by the project's memory rules.
 
-When a task deletes an item from an open-work file, it names the line and the first words
-of the item, checked with a tool.
+When a task deletes an item from the project's open-work file, it names the line and the
+first words of the item, checked with a tool.
 
-When a task renames a term in a record file (a file of past decisions or results), it keeps
-the old name where the sentence depends on the old value.
+When a task renames a term in a record file (a file of past decisions or results), it
+keeps the old name where the sentence depends on the old value.
 
 When the owner asks for a smaller file, the plan sets a target line count, and the verify
 step runs `wc -l` on the file.
 
-## 4. Pick the name
+Each scenario of an ADDED or MODIFIED requirement needs a proof: a test (a `Scenarios:`
+field of a test task) or a manual check (the `Manual checks:` line). A scenario with
+neither blocks the archive. A manual check is a step in the manual check document that the
+test guide names, with the same tag line as a test. A spec holds no reference to a test.
+The `testing` skill gives the tag rule. In a tag, the placeholders are `<capability>` and
+`<Scenario name>`.
 
-Pick the branch name by the project's naming rule. The sessions of the plan use the same
-name as their title. The worktree folder name can differ, because a tool can name the
-worktree.
+## 8. Rules for a decision
 
-- Write the branch name in the plan's Status line.
-- Set your session title to the branch name. In a tool that cannot rename a session,
-  skip this step.
+Name a decision "Decision N" in full, never "D" with a number, because D# names a defect
+in a review report. A decision that rests on a fact about the code or a tool (an API is
+safe in an interrupt, a function is inline, a call is thread-safe) has a `Checked:` line
+or an `Assumption:` line. A plan line that says `Assumption:` is not a fact. Never state
+it as a fact in another file.
 
-## 5. Write the plan
+- A `Checked:` line gives the output of the tool, not a summary of it. It names a command
+  or a `file:line`.
+- When a decision divides by a value or compares with it, read the value in each
+  revision's configuration. Write the range of values in the `Checked:` line. Give a value
+  of 0 its own case.
+- When a decision changes the value that a function returns, grep the callers of that
+  function and name each caller in the `Checked:` line. A caller that feeds a second
+  actuator, guard or module is a consumer that the decision must cover.
+- When a decision adds a term to a value that another function reads (a return value, a
+  member, a state field), name each reader in the `Checked:` line, and say what the new
+  term does to each reader.
+- A decision that states a derived number (a fraction, a time, a count from other values)
+  states how it was computed. Check it against the definitions in the other decisions.
+- A decision that states what a build check does cites the rule line that says so.
 
-Save the plan in the main checkout, never in a worktree. The main checkout is the first
-entry of `git worktree list`. The path is `<main checkout>/<plan folder>/<NAME>_PLAN.md`.
+## 9. Write the plan
 
-- An active plan stays out of git. Do not commit it.
-- The plan enters git one time, when the builder archives it.
+Save the plan as `plans/<NAME>_PLAN.md` in the main checkout, never in a worktree. The
+main checkout is the first entry of `git worktree list`. Write each change folder in the
+change folder of the main checkout too.
 
-The plan has these parts, in this order:
+The plan and the change folders stay untracked while the owner reviews them. You commit
+nothing and you create no branch. The builder commits the plan with the first change. It
+commits each change folder as the first commit of the branch of that change.
 
-1. The title.
-2. `**Status:**` with the branch name, and `**Next step:**`.
-3. `## Why`: the problem and its cost.
-4. `## Decisions`: each answer of the grill, numbered. Name a decision "Decision N" in
-   full, never "D" with a number, because D# names a defect in a review report. The
-   builder treats this section as the only source of truth. A decision that rests on a
-   fact about the code or a tool (an API is safe in an interrupt, a function is inline, a
-   call is thread-safe) has a `Checked:` line with the command and its result, or an
-   `Assumption:` line. When a decision divides by a value or compares with it, read the
-   value in each revision's configuration. Write the range of values in the `Checked:`
-   line. Give a value of 0 its own case. When a decision changes the value that a function
-   returns, grep the callers of that function and name each caller in the `Checked:`
-   line. A caller that feeds a second actuator, guard or module is a consumer that the
-   decision must cover. When a decision adds a term to a value that another function
-   reads (a return value, a member, a state field), name each reader in the `Checked:`
-   line, and say what the new term does to each reader. A decision that states a derived
-   number (a fraction, a time, a count from other values) states how it was computed. Check
-   it against the definitions in the other decisions.
-   A decision that states what a build check does cites the rule line that says so. A
-   `Checked:` line gives the output of the tool, not a summary of it.
-5. `## Rejected alternatives`: each alternative and the reason.
-6. `## Sessions`: a line `Sessions:` with your session ID and your role.
-7. `## Tasks`: each task, numbered, with the items of section 3. The builder adds a
-   `## Stages` section before its first worker.
+The change folders keep the default OpenSpec form. The plan holds the framework data:
 
-Put each logic flow of the plan into the plan file as a Mermaid flowchart. Draw no
-diagram in the chat unless the owner asks for one: load no diagram widget guide and draw no
-widget, also where the client offers a widget tool. A flow in a chat reply is a plain-text
-diagram.
+| Content | Place |
+|---|---|
+| The status block: the `**Status:**` line, the table of the changes, the `**Next step:**` line | plan: right under the title, before every `## ` section |
+| Why the work is done, and the cost of no change | plan: `## Why` |
+| Why the work splits into these changes, why each group holds its changes, the flow test of each group of more than one change or the reason for none | plan: `## Changes` |
+| Decisions and rejected alternatives that span more than one change | plan: `## Decisions` |
+| A logic flow of the plan with more than two branches, a loop or states | plan: Mermaid flowchart |
+| The requirements of each change, by operation and name | plan: `## Build`, the `Specs:` line |
+| The scenarios that only a manual check proves | plan: `## Build`, the `Manual checks:` line |
+| Build data of each task: files, reads, requirement, behavior change; for a test task, the scenarios that its tests cover (the planned map of the tests) | plan: `## Build`, one subsection for each change |
+| The history of each change: stages, deviations, reviews, the coverage map, answers, fix tasks, archive, merge | plan: `## Build`, under the change. The builder writes it. |
+| The sessions of the plan | plan: `## Sessions`, last |
+| Why, what changes, capabilities and impact of one change | `proposal.md` |
+| Requirements and scenarios | `specs/<capability>/spec.md` |
+| Decisions of one change, with evidence, principles and rejected alternatives | `design.md` |
+| The task list | `tasks.md` |
 
-List the open decisions first, in one block, and stop. The owner answers them. Then
-write the plan. The owner can correct the written plan. Write each correction into the
-plan at once, so that a compaction does not lose it. Before you ask for approval, run
-each `Checked:` command again if a value in it changed. Write the values into the line.
-Then correct each decision that the result changes. Run `plan_check.py`.
+The plan holds results, not research. No gopher answer and no session memory goes into it.
+The plan is the full history of the work. The builder appends each entry under its change
+and never deletes or rewrites one. Only the status block changes in place.
 
-## 6. Hand off
+A plan looks like this. Keep these formats exactly, because `plan_check.py` reads them.
 
-Ask the owner to approve the plan. On approval, hand off to a builder session with fresh
-context. The owner's start of that session is the "go". Your session then ends.
+```
+# Retry the sync after a timeout
+
+**Status:** Approved for build: yes. Active: none.
+
+| # | Change | Depends on | Group | Status |
+|---|---|---|---|---|
+| 1 | `split-retry-timer` | none | 1 | not started |
+| 2 | `use-retry-timer` | 1 | 1 | not started |
+| 3 | `log-retry-count` | none | 2 | not started |
+
+**Next step:** Start change 1.
+
+## Why
+
+(why, and the cost of no change)
+
+## Changes
+
+Group 1: change 1 changes the timer interface, and the callers build again only after
+change 2. Flow test: `test_retry_then_give_up` drives one timeout through the timer and
+its caller (`net/retry` "Retry, then give up after five tries", in change 2).
+Change 3 can merge alone.
+
+## Decisions
+
+(only the decisions that span more than one change)
+
+## Build
+
+### 1. `split-retry-timer`
+
+Specs: `net/retry` ADDED "Retry after a timeout"; MODIFIED "Give up after five tries".
+Manual checks: none.
+
+- 1.1 Files: `test/net_retry/test_retry.c`. Requirement: `net/retry` "Retry after a
+  timeout". Scenarios: "Retry once after a timeout", "No retry after a success".
+  Behavior change: no (tests only).
+- 1.2 Files: `src/retry.c`, `src/retry.h`. Read: `design.md` Decision 2.
+  Requirement: `net/retry` "Retry after a timeout". Behavior change: yes.
+
+(the builder appends the history of the change here)
+
+### 2. `use-retry-timer`
+
+(the same lines for change 2, and then for change 3)
+
+## Sessions
+
+Sessions: <session ID> (planner).
+```
+
+Rules of the formats:
+
+- The `**Status:**` line, the changes table and the `**Next step:**` line come before the
+  first `## ` heading. The table has the columns `#`, `Change`, `Depends on`, `Group` and
+  `Status`. The change name is in backticks. `Depends on` is `none` or change numbers
+  separated by commas. `Group` is a number.
+- The sections come in this order: `## Why`, `## Changes`, `## Decisions`, `## Build`,
+  `## Sessions`.
+- For each group of more than one change, `## Changes` holds a paragraph that starts with
+  `Group N:`. It holds `Flow test:` with the name of the test, or `No flow test:` with
+  the reason.
+- `## Build` holds one subsection `### N. \`<change>\`` for each change, in table order. It
+  has a `Specs:` line, a `Manual checks:` line and one build entry for each task.
+- A build entry is a list item that starts with its task ID, the ID of the task in
+  `tasks.md`. It holds `Files:`, `Requirement:` and `Behavior change:`. It does not
+  repeat the text or the verify step of the task. A test task also holds `Scenarios:`.
+- The `Specs:` line names a capability in backticks, then items `<OP> "<Requirement>"`
+  separated by `;` or `,`. OP is `ADDED`, `MODIFIED`, `REMOVED` or `RENAMED`. A capability
+  applies to the items after it, until the next capability in backticks. The line names
+  each requirement of the deltas of the change.
+- `Scenarios:` and `Manual checks:` name scenarios in double quotes, separated by commas.
+  `Manual checks: none.` names none. Each scenario of an ADDED or MODIFIED requirement is
+  named, with its exact text, in one `Scenarios:` field or on the `Manual checks:` line.
+- In each task group, the test task comes before the other tasks.
+
+Put a logic flow of the plan with more than two branches, a loop or states into the plan
+as a Mermaid flowchart. In a chat reply, draw a plain-text diagram. Draw no diagram widget
+in a planner session unless the owner asks for one.
+
+## 10. Check before approval
+
+1. Run each `Checked:` command again if a value in it changed. Write the new values into
+   the line. Correct each decision that the result changes.
+2. Run `python3 .agents/skills/planner/scripts/plan_check.py <plan path>`. Fix each
+   failure, and run it again until it prints none. A `note:` line is not a failure. Read
+   it: the later delta must hold the text of the earlier one.
+3. Run `openspec validate <name> --strict` on each change. Fix each failure.
+
+The owner can correct the written plan. Write each correction into the plan at once, so
+that a compaction does not lose it. Then run the checks of this section again.
+
+## 11. Hand off
+
+Ask the owner to approve the plan. On approval, hand off one builder card for the whole
+plan, with `/builder <full plan path>`. The owner's start of that session is the "go".
+Your session then ends.
 
 ## In Claude Code
 
-- The update (section 1): run `claude plugin marketplace update mvw-skills`, then
-  `claude plugin update workflow@mvw-skills --scope <scope>`, with the scope that the
-  project installs it in. An update applies to the sessions that start after it, so the
-  builder session gets it. Your own session keeps the skill text that it loaded. If the
-  version changed, read the planner skill of the new version: the folder beside
-  `${CLAUDE_PLUGIN_ROOT}` that has the new version's name. Follow that text from its
-  section 1.
-- Your session ID is `${CLAUDE_SESSION_ID}`. Write it in the `Sessions:` line.
-- Set the session title: in the Claude desktop app, `set_session_title` with
-  `session_id: "self"`; in the CLI, `/rename`.
-- For a broad search, use the `Agent` tool with `subagent_type: "Explore"`,
-  `model: "haiku"` or `model: "sonnet"`, and `run_in_background: true`.
-- For a data analysis, use `subagent_type: "general-purpose"` and `model: "sonnet"`.
-- `plan_check.py` (section 5): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py"`
-  with the plan path. It prints each `Checked:` block that names no command and no
-  file:line.
+- Your session ID is `${CLAUDE_SESSION_ID}`. Write it in the `Sessions:` line of
+  `## Sessions`.
+- Set the session title to the plan name: in the Claude desktop app, `set_session_title`
+  with `session_id: "self"`; in the CLI, `/rename`.
+- Start a gopher as the "In Claude Code" section of the `gopher` skill says.
+- For a data analysis, use the `Agent` tool with `subagent_type: "general-purpose"` and
+  `model: "sonnet"`.
 - The hand-off: in the Claude desktop app, propose a new session as a card. Use
   `start_session` with `initiation: "own_initiative"`, `context: "fresh"`,
-  `title: <branch name>`, `prompt: "/builder <full plan path>"`, `background` (the goal
-  of the plan and its full path, at least 80 characters) and `use_worktree: true`. Do not
-  pass `branch_name`, because a card drops it. The app names the worktree branch when the
-  session starts. The builder creates the plan's branch in that worktree. The owner's click starts the
-  session. The builder then moves itself to top level, so its reports do not come back
-  to your session. Its close-out archives your session with its own. In the CLI, tell the owner to start a new session and run
-  `/builder <full plan path>`.
+  `title: <plan name>`, `prompt: "/builder <full plan path>"`, `background` (the goal of
+  the plan and its full path, at least 80 characters) and `use_worktree: true`. Do not
+  pass `branch_name`, because a card drops it. The owner's click starts the session. In
+  the CLI, tell the owner to start a new session and run `/builder <full plan path>`.
+
+## In other tools
+
+- Write the session ID and set the session title to the plan name, where the tool has
+  them.
+- Run a gopher as the "In other tools" section of the `gopher` skill says.
+- The hand-off is a message to the owner: start a new session and run the builder skill
+  with the full plan path.

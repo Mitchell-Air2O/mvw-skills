@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 7 of 14 done (see `## Stages`).
+Stages 1 to 8 of 14 done (see `## Stages`).
 
-**Next step:** Stage 8 (task 10, the planner skill). The builder follows the builder skill at
+**Next step:** Stage 9 (task 11, the builder skill and the worker prompts). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1371,10 +1371,10 @@ because this session has no `workflow:worker` agent type.
 | 2 | 3, 4 | worker: Sonnet, medium | done 2026-12-11: `718552b`, `b7a4811`; worker 135k |
 | 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | done 2026-12-11: `b70e314`; worker 118k |
 | 4 | 5: `test_stash_guard.py`, `test_context_report.py`, `test_session_digest.py`, `tests/MANUAL_CHECKS.md` | test worker: Sonnet, medium | done 2026-12-11: `eb68b6c`; worker 99k |
-| 5 | 6 | worker: Sonnet, medium | done 2026-12-11: `STAGE5`; worker 83k |
+| 5 | 6 | worker: Sonnet, medium | done 2026-12-11: `ec4378c`; worker 83k |
 | 6 | 7 | worker: Sonnet, medium | done 2026-12-11: `f298b84`; worker 90k |
 | 7 | 8, 9 | worker: Sonnet, medium | done 2026-12-11: `752ca27`; worker 74k |
-| 8 | 10 | worker: Sonnet, medium | |
+| 8 | 10 | worker: Sonnet, medium | done 2026-12-11: `STAGE8`; worker 92k |
 | 9 | 11 | worker: Sonnet, medium | |
 | 10 | 12 (the builder runs `gh label create`) | worker: Sonnet, medium | |
 | 11 | 13 | builder | |
@@ -1517,3 +1517,14 @@ agree. The specs `workflow/planner` and `workflow/testing` state them as require
 - For the reviewer: the default search skips `.git/` and `__pycache__/` at every depth,
   but `openspec/`, `plans/`, `.agents/` and `.claude/` only at the project root. A `.md`
   tag loses a trailing comment marker such as `-->`.
+
+### Stage 8 (task 10), results, 2026-12-11
+
+- Verify: the grep for old terms prints nothing; the grep for the 16 required terms finds
+  each one; `rg -i "enters git one time|stays out of git" skills/planner` prints nothing;
+  `spec_coverage.py --all tests` still exits 0.
+- The builder added a `### 2.` line to the example plan, so that the example has a build
+  subsection for more than change 1.
+- The skill names each script by its installed path from the project root
+  (`.agents/skills/planner/scripts/plan_check.py`). In mvw-skills that path exists only
+  after task 13.
