@@ -1,0 +1,10 @@
+# Installed copies of the mvw skills. `gh skill install` writes them (build
+# output of skills/). The OpenSpec skills stay tracked.
+/.agents/skills/*
+/.claude/skills/*
+!/.agents/skills/openspec*
+!/.agents/skills/.openspec-target
+!/.claude/skills/openspec*
+
+__pycache__/
+.pytest_cache/

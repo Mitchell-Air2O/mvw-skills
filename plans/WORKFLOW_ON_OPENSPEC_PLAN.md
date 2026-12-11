@@ -2,9 +2,9 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stage 1 of 14 done (see `## Stages`).
+Stages 1 and 2 of 14 done (see `## Stages`).
 
-**Next step:** Stage 2 (tasks 3 and 4). The builder follows the builder skill at
+**Next step:** Stages 3 and 4 (task 5, two test workers). The builder follows the builder skill at
 `plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
 does not load `/builder`, and that file stays there until the merge. The plan lives in
 the worktree of branch `workflow-on-openspec` (Decision 3).
@@ -1367,8 +1367,8 @@ because this session has no `workflow:worker` agent type.
 
 | Stage | Tasks | Made by | Status |
 |---|---|---|---|
-| 1 | 1, 2 | builder | done |
-| 2 | 3, 4 | worker: Sonnet, medium | |
+| 1 | 1, 2 | builder | done 2026-12-11: `f7f21a6`, `33dd797`, `524b381` |
+| 2 | 3, 4 | worker: Sonnet, medium | done 2026-12-11: `SPECS`, `SETUP`; worker 135k |
 | 3 | 5: `test_plan_check.py`, `test_spec_coverage.py` | test worker: Sonnet, medium | |
 | 4 | 5: `test_stash_guard.py`, `test_context_report.py`, `test_session_digest.py`, `tests/MANUAL_CHECKS.md` | test worker: Sonnet, medium | |
 | 5 | 6 | worker: Sonnet, medium | |
@@ -1402,3 +1402,54 @@ run at the same time: none depends on another, and they change separate files.
   py_compile skills/*/scripts/*.py` passes.
 - The moved skill files still name `${CLAUDE_PLUGIN_ROOT}` paths. Tasks 10 to 12 rewrite
   them.
+- Deviation (builder decision): `context_report.py` imported `session_digest.py` from its
+  own folder. Decision 15 puts the two in two skills, so after task 2 the import failed
+  (`ModuleNotFoundError: No module named 'session_digest'`). Commit `524b381` copies the
+  three readers that it used (`find_transcripts`, `read_subagent`, `read_meta`) into
+  `context_report.py`, so each skill stays standalone. The reviewer checks it.
+- Finding for the reviewer: `session_digest.py` finds the first worker by a
+  `subagent_type` that ends in "worker". Decision 15 starts workers as
+  `general-purpose`, so the digest finds no worker. No task covers it.
+
+### Stage 2 (tasks 3 and 4), builder decisions, 2026-12-11
+
+The plan does not fix the input formats of the two new scripts. The stage 2 brief fixed
+them, so that the specs, the tests (stages 3 and 4) and the scripts (stages 5 and 6)
+agree. The specs `workflow/planner` and `workflow/testing` state them as requirements:
+
+- `plan_check.py <plan path>`: the checkout is the git work tree that holds the plan; it
+  looks for a change there, then in the main checkout. It prints one line per failure and
+  exits 1 on any; a `note:` line does not change the exit code.
+- The plan formats: the status block before the first `## ` heading; the changes table
+  columns; `Group N:` paragraphs with `Flow test:` or `No flow test:`; build subsections
+  `### N. \`<change>\`` with `Specs:`, `Manual checks:` and entries `- <task ID> ` with
+  `Files:`, `Requirement:`, `Behavior change:` and, for a test task, `Scenarios:`;
+  scenario names in double quotes.
+- `spec_coverage.py (--change <name> | --all) [path ...]`, run from the project root. A
+  tag line holds `spec: <capability> / <Scenario name>`. A tag in a `.md` file is a manual
+  check; a tag in another file is a test. A tag is unknown when neither
+  `openspec/specs/` nor the delta of an open change holds its scenario.
+
+### Stage 2 (tasks 3 and 4), results, 2026-12-11
+
+- 158 scenarios: `workflow/planner` 47, `workflow/builder` 45, `workflow/reviewer` 25,
+  `workflow/testing` 23, `distribution/skill-install` 11, `workflow/gopher` 7. pytest
+  proves the scenarios of the five scripts; manual checks prove the others.
+- The builder added to `workflow/testing` the rule that a tag's capability is parts of
+  letters, digits, `_` and `-` joined by `/`, and the scenario "Coverage ignores a
+  placeholder tag". Reason: `tests/README.md` and `tests/MANUAL_CHECKS.md` show the tag
+  form `spec: <capability> / <Scenario name>`, and `spec_coverage.py --all tests` must not
+  count it.
+- Verify: `openspec list --specs` lists the six capabilities; `openspec validate --specs
+  --strict` prints `Totals: 6 passed, 0 failed`; `python -m pytest --version` prints
+  `pytest 9.2.0`; `rg -n "Test guide" AGENTS.md` prints line 11; `rg -n "^## Commands"
+  tests/README.md` prints line 6; `git check-ignore .claude/skills/planner/SKILL.md`
+  prints the path; `git check-ignore .claude/skills/openspec-propose/SKILL.md` prints
+  nothing.
+- Findings outside the brief, for the reviewer:
+  - `session_digest.py` `is_plan_edit` counts `plan_update.py` calls, a script that
+    task 2 deleted. No task covers it.
+  - `context_report.py` in hook mode raises on stdin that is not JSON (a traceback,
+    exit 1). `stash_guard.py` passes such input. No scenario covers it.
+  - The `stash_guard.py` docstring says that `hooks/hooks.json` registers it. Task 11
+    (the hooks move to the builder frontmatter) fixes the docstring.
