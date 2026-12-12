@@ -168,8 +168,8 @@ retro belongs to the review of a change. The spec audit has none.
    "Finding categories". Each proposal names its target file, the change text and the
    evidence. The targets are:
    - the project: the project instructions, rule files, checks, the memory folder;
-   - the framework: the skills in `Mitchell-Air2O/mvw-skills`;
-   - the owner's global instructions (`~/.claude/CLAUDE.md` in Claude Code).
+   - the framework: the skills and the owner's working rules in the framework block
+     (`skills/planner/agents-block.md`), in `Mitchell-Air2O/mvw-skills`.
 4. Write each proposal by the project's writing rules.
 
 ## 4. Picks

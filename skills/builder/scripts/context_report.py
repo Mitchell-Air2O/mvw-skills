@@ -3,7 +3,9 @@
 
 Hook mode (no arguments): a PostToolUse hook for the Agent tool. After a
 foreground subagent returns, it adds the line to the session's context. The
-event is JSON on stdin.
+event is JSON on stdin. Input that is not a JSON object exits 1 with one
+error line on stderr. Claude Code then shows a hook failure notice and does
+not block the call.
 
 Command-line mode: print the same line from the transcripts. Use it for a
 subagent that ran in the background:
@@ -128,7 +130,12 @@ def report_line(agent_type, agent_id, context, model, tool_calls, own):
 
 
 def run_hook():
-    event = json.load(sys.stdin)
+    try:
+        event = json.load(sys.stdin)
+    except json.JSONDecodeError as error:
+        sys.exit(f"error: the hook input is not JSON: {error}")
+    if not isinstance(event, dict):
+        sys.exit("error: the hook input is not a JSON object")
     response = event.get("tool_response")
     if not isinstance(response, dict) or not response.get("usage"):
         return

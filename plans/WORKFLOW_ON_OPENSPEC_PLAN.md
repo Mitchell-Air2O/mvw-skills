@@ -2,7 +2,7 @@
 
 **Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
 `## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 19 done (see `## Stages`). Review 1 done; fix stage 15 done (see
+Stages 1 to 23 done (see `## Stages`). Review 1 done; fix stage 15 done (see
 `## Review results`).
 
 **Next step:** The close-out question to the owner. On yes: move the plan to
@@ -1387,8 +1387,12 @@ because this session has no `workflow:worker` agent type.
 | 15 | 18 to 37 (fix tasks of review 1) | worker: Sonnet, medium; task 37 builder | done 2026-12-11: `2ed7589`; worker 127k |
 | 16 | specs of 39 to 45 | builder | done 2026-12-11: `6121425` |
 | 17 | tests of 39 to 45 | test worker: Sonnet, medium | done 2026-12-11: `417a0c4`; worker 111k |
-| 18 | 38 to 44 (code and skill text) | worker: Sonnet, medium | done 2026-12-11: `STAGE18`; worker 102k |
+| 18 | 38 to 44 (code and skill text) | worker: Sonnet, medium | done 2026-12-11: `4734ee7`; worker 102k |
 | 19 | 45 (root agent files) | builder | done 2026-12-11: outside the repository |
+| 20 | spec and tests of 46 | builder; test worker: Sonnet, medium | done 2026-12-11: `STAGE20` |
+| 21 | 46 (context_report input) | builder | done 2026-12-11: `STAGE21` |
+| 22 | spec and test of 47 | builder; test worker: Sonnet, medium | done 2026-12-11: `STAGE20`; worker 58k |
+| 23 | 47 (rules into the block) | builder | done 2026-12-11: `STAGE21`; global file outside the repository |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
@@ -1978,3 +1982,64 @@ Stages:
   pytest`: 101 passed; `spec_coverage.py --all tests`: "194 scenarios, 0 with no proof,
   0 stray tags", exit 0; `openspec validate --specs --strict`: 6 passed; a second run of
   `agents_block.py .` prints "AGENTS.md: the mvw-skills block is up to date".
+
+### Owner answers on F8 and F9, and fix task 46
+
+- 2026-12-11, owner on F8: "this framwork will only run on projects that have it, so
+  they'll have a planner and openspec by definition. I'm not sure the problem here."
+  The builder answered: `~/.claude/CLAUDE.md` loads in every project, so in a project
+  without the framework its `## Plans` rule names a skill that is not there. The risk
+  is low. Open: drop F8 (recommended), or scope the section to projects with the
+  mvw-skills block.
+- 2026-12-11, owner on F9: "This needs an assert or fix". F9 becomes fix task 46.
+- Task 46: `context_report.py` fails clearly on hook input that is not a JSON object.
+  Source: F9 (was R15), owner: "This needs an assert or fix". Today
+  `skills/builder/scripts/context_report.py:131` (`json.load(sys.stdin)`) raises a
+  traceback on stdin that is not JSON, and `event.get` raises AttributeError on a JSON
+  list. Fix: in `run_hook`, catch `json.JSONDecodeError` and an event that is not a
+  dict, and exit 1 with one `error:` line on stderr and nothing on stdout. Claude Code
+  shows a non-blocking hook failure notice for exit 1. Requirement: "context_report
+  fails on hook input that is not a JSON object" (`workflow/builder`). Behavior change:
+  the traceback becomes one error line; the exit code stays 1. Verify: the two new
+  tests in `tests/workflow/builder/test_context_report.py` fail first and then pass.
+- Stages: 20 (builder: the spec, then test worker: Sonnet, medium: the two tests); 21
+  (builder: the fix, about six lines).
+- 2026-12-11, owner on F8: "Like I said, let's remove the global claude. Every project
+  will pull this repo and integrate the skills. Otherwise they'll have their own ai
+  files." F8 is closed by task 47. On F9: "rec" (the fix of task 46).
+- Task 47: move the owner's working rules from `~/.claude/CLAUDE.md` into the framework
+  block, and remove the global file. Source: F8 (reviewer F1), owner: "let's remove the
+  global claude". `skills/planner/agents-block.md` gets the twelve sections of the
+  global file, word for word, as `###` sections under `## mvw-skills`, after one intro
+  sentence: the project's own rules outside the block win where they differ. The
+  reviewer skill names the block, not `~/.claude/CLAUDE.md`, as the target of an owner
+  rule proposal. The README says that the block holds the rules. This replaces the
+  part of Decision 20 that puts the `## Plans` and `## Verification` text in
+  `~/.claude/CLAUDE.md`. Requirement: "The framework block holds the owner's working
+  rules" (`distribution/skill-install`). Behavior change: a project gets the owner's
+  rules from its `AGENTS.md` block; a project without the block gets none of them.
+- Builder decisions: the sections keep the owner's words and "I", because the owner
+  writes the block; the headings drop one level to `###`; the framework bullets above
+  them stay as they are.
+- 2026-12-11, stage 20 (builder, then test worker: Sonnet, medium): the builder wrote
+  the requirement "context_report fails on hook input that is not a JSON object" with
+  two scenarios. The test worker wrote the two tests and its process ended before its
+  report. The builder read the tests and kept them: both failed by an assert (stderr
+  held a traceback).
+- 2026-12-11, stage 21 (builder): task 46. `run_hook` exits 1 with "error: the hook
+  input is not JSON: ..." or "error: the hook input is not a JSON object". The module
+  docstring says so. Both tests pass.
+- 2026-12-11, stage 22 (builder, then test worker: Sonnet, medium, 58k): the builder
+  wrote the requirement of task 47. The test worker wrote
+  `test_framework_block_holds_the_working_rules`; it failed by an assert (no `###`
+  heading).
+- 2026-12-11, stage 23 (builder): task 47. The block holds the twelve sections; a
+  script check shows that the block ends with the global file's text with `## ` made
+  `### `. `agents_block.py .` updated mvw-skills's `AGENTS.md` (162 added lines, none
+  removed); a second run prints "up to date". Removed `~/.claude/CLAUDE.md` after a byte
+  compare with its copy `scratchpad/CLAUDE.md.final` of this session.
+- Checks after stage 23: `python3 -m py_compile` on each script passes; `python -m
+  pytest`: 104 passed; `spec_coverage.py --all tests`: "197 scenarios, 0 with no proof,
+  0 stray tags", exit 0; `openspec validate --specs --strict`: 6 passed.
+- Open for the owner: until a project runs a planner or builder start of v0.2.0, its
+  `AGENTS.md` has no block, so its sessions get none of the owner's rules.

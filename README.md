@@ -57,7 +57,9 @@ them.
    - The first command writes `.claude/skills/`, which Claude Code reads.
    - The second command writes `.agents/skills/`. Codex, Gemini CLI and Cursor share it.
 3. Start a planner session. Its start check adds the framework block to `AGENTS.md`,
-   between two markers, and keeps the project's own text. Commit `AGENTS.md`.
+   between two markers, and keeps the project's own text. The block holds the framework
+   instructions and the owner's working rules, so no user-level `CLAUDE.md` is needed.
+   Commit `AGENTS.md`.
 4. In `AGENTS.md`, fill the values table. Set the test guide, the change folder
    `openspec/changes/`, and the plans, tracked in `plans/`. Write them outside the
    block.
