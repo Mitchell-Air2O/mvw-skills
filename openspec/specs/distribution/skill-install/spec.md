@@ -144,6 +144,19 @@ skills, and the project's own text stays.
 - **THEN** it runs `agents_block.py`, and `AGENTS.md` holds the block
 - **AND** the planner tells the owner to commit `AGENTS.md`
 
+### Requirement: The framework block holds the owner's working rules
+
+`skills/planner/agents-block.md` SHALL hold the owner's working rules, so that each
+project gets them in `AGENTS.md` and no user-level instruction file is needed. Its `###`
+sections SHALL be: Who I am, Reading my messages, Writing style, Commits, pull requests
+and releases, Logic flows, Design, Verification, Hardware bench work, Response length,
+Scope, Plans and Audits.
+
+#### Scenario: Framework block holds the working rules
+
+- **WHEN** a person lists the `###` headings of `skills/planner/agents-block.md`
+- **THEN** they are the twelve sections named above, in that order
+
 ### Requirement: agents_block.py adds or updates the block and nothing else
 
 `agents_block.py [<project folder>] [--block <file>]` SHALL put the block between the

@@ -81,3 +81,15 @@ def test_skill_texts_cite_no_plan_decision():
     stray = [h for h in hits
              if not (h[0] == "skills/planner/SKILL.md" and ALLOWED_DECISION_LINE in h[2])]
     assert stray == []
+
+
+# spec: distribution/skill-install / Framework block holds the working rules
+def test_framework_block_holds_the_working_rules():
+    text = (ROOT / "skills" / "planner" / "agents-block.md").read_text(encoding="utf-8")
+    headings = [line[4:].strip() for line in text.splitlines() if line.startswith("### ")]
+    assert headings == [
+        "Who I am", "Reading my messages", "Writing style",
+        "Commits, pull requests and releases", "Logic flows", "Design",
+        "Verification", "Hardware bench work", "Response length", "Scope",
+        "Plans", "Audits",
+    ]

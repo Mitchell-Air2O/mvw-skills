@@ -110,6 +110,26 @@ def test_hook_reports_the_sessions_own_context(tmp_path):
     assert hook_line(result).endswith("Your own context: 80k.")
 
 
+def assert_one_line_error(result):
+    """The hook fails with one `error:` line on stderr and prints no traceback."""
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "Traceback" not in result.stderr
+    lines = result.stderr.splitlines()
+    assert len(lines) == 1 and lines[0].strip()
+    assert lines[0].startswith("error:")
+
+
+# spec: workflow/builder / Hook fails on input that is not JSON
+def test_hook_fails_on_input_that_is_not_json():
+    assert_one_line_error(run([], "not json"))
+
+
+# spec: workflow/builder / Hook fails on JSON that is not an object
+def test_hook_fails_on_json_that_is_not_an_object():
+    assert_one_line_error(run([], "[1, 2]"))
+
+
 # spec: workflow/builder / Command line prints the line from the transcripts
 def test_command_line_prints_the_line_from_the_transcripts(tmp_path):
     projects = make_projects(tmp_path, [assistant("m1", 20), assistant("m2", 45)])

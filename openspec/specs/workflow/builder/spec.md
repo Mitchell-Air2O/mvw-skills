@@ -407,6 +407,25 @@ part, and SHALL print nothing for a response with no usage.
 - **THEN** the line ends with the context of the newest main-chain request
 - **AND** a request marked as a sidechain does not count
 
+### Requirement: context_report fails on hook input that is not a JSON object
+
+In hook mode, when stdin is not a JSON object, `context_report.py` SHALL exit 1, print
+one line that starts with `error:` and names the hook input on stderr, and print nothing
+on stdout. It SHALL print no traceback. Claude Code then shows a hook failure notice and
+does not block the call.
+
+#### Scenario: Hook fails on input that is not JSON
+
+- **WHEN** stdin holds text that is not JSON
+- **THEN** `context_report.py` exits 1, prints nothing on stdout, and prints one line on
+  stderr that starts with `error:` and holds no traceback
+
+#### Scenario: Hook fails on JSON that is not an object
+
+- **WHEN** stdin holds a JSON list
+- **THEN** `context_report.py` exits 1, prints nothing on stdout, and prints one line on
+  stderr that starts with `error:` and holds no traceback
+
 ### Requirement: context_report prints the same line from transcripts in command-line mode
 
 `context_report.py --session SESSION_ID --agent AGENT_ID [--projects-dir DIR]` SHALL print
