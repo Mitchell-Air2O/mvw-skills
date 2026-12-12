@@ -1,16 +1,14 @@
 # Put the workflow framework on top of OpenSpec
 
-**Status:** Approved for build: yes (owner, 2026-12-11, second approval, with the
-`## Plans` and `## Verification` text of Decision 20). Branch `workflow-on-openspec`.
-Stages 1 to 23 done (see `## Stages`). Review 1 done; fix stage 15 done (see
-`## Review results`).
+**Status:** Done, 2026-12-11. Approved for build: yes (owner, 2026-12-11, second
+approval, with the `## Plans` and `## Verification` text of Decision 20; task 47 later
+moved that text into the framework block). Branch `workflow-on-openspec`. Stages 1 to
+23 done (see `## Stages`). Review 1 done; its fix stages done (see `## Review results`).
+After this commit, the branch merges into `main` with `--no-ff`, and release v0.2.0
+follows. Open manual checks: the 97 checks of `tests/MANUAL_CHECKS.md`. The owner runs
+them; none blocks the merge.
 
-**Next step:** The close-out question to the owner. On yes: move the plan to
-`plans/archive/`, merge `workflow-on-openspec` into `main` with `--no-ff`, push, and
-create release v0.2.0. The builder follows the builder skill at
-`plugins/workflow/skills/builder/SKILL.md` in the main checkout, because mvw-skills
-does not load `/builder`, and that file stays there until the merge. The plan lives in
-the worktree of branch `workflow-on-openspec`.
+**Next step:** None. The plan is in `plans/archive/`.
 
 ## Why
 
@@ -1389,10 +1387,10 @@ because this session has no `workflow:worker` agent type.
 | 17 | tests of 39 to 45 | test worker: Sonnet, medium | done 2026-12-11: `417a0c4`; worker 111k |
 | 18 | 38 to 44 (code and skill text) | worker: Sonnet, medium | done 2026-12-11: `4734ee7`; worker 102k |
 | 19 | 45 (root agent files) | builder | done 2026-12-11: outside the repository |
-| 20 | spec and tests of 46 | builder; test worker: Sonnet, medium | done 2026-12-11: `STAGE20` |
-| 21 | 46 (context_report input) | builder | done 2026-12-11: `STAGE21` |
-| 22 | spec and test of 47 | builder; test worker: Sonnet, medium | done 2026-12-11: `STAGE20`; worker 58k |
-| 23 | 47 (rules into the block) | builder | done 2026-12-11: `STAGE21`; global file outside the repository |
+| 20 | spec and tests of 46 | builder; test worker: Sonnet, medium | done 2026-12-11: `c3ebd0b` |
+| 21 | 46 (context_report input) | builder | done 2026-12-11: `c39fc61` |
+| 22 | spec and test of 47 | builder; test worker: Sonnet, medium | done 2026-12-11: `c3ebd0b`; worker 58k |
+| 23 | 47 (rules into the block) | builder | done 2026-12-11: `c39fc61`; global file outside the repository |
 
 Stages 3 and 4 run at the same time: task 5 splits in two, because one test worker for
 all five test files and the manual checks is above the sizing target. Stage 7 depends
