@@ -93,8 +93,8 @@ with the label `proposal`.
 ## Work on mvw-skills
 
 ```bash
-python -m pip install -r requirements-dev.txt
-python -m pytest
+uv sync
+uv run pytest
 openspec validate --specs --strict
 ```
 
