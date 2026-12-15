@@ -40,6 +40,7 @@ value, so the planner runs the command again when a value changes.
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -388,9 +389,19 @@ def check_open_change(name, folder, root, build, others, fails):
         yaml_text = (folder / ".openspec.yaml").read_text(encoding="utf-8")
         if re.search(r"^\s*skip_specs\s*:\s*(?!false\b)\S", yaml_text, re.M):
             fails.append(f"change `{name}`: .openspec.yaml sets skip_specs")
+    # Some PCs give Python a PATH where shutil.which cannot find the CLI.
+    # OPENSPEC_CLI then names the CLI. A bad value fails, so a typo shows.
     exe = shutil.which("openspec")
-    if exe is None:
-        fails.append(f"change `{name}`: the openspec CLI is not on PATH, no validate")
+    env_cli = os.environ.get("OPENSPEC_CLI")
+    if exe is None and env_cli and not Path(env_cli).is_file():
+        fails.append(f"change `{name}`: OPENSPEC_CLI names no file: {env_cli}")
+    elif exe is None and env_cli:
+        exe = env_cli
+    elif exe is None:
+        fails.append(
+            f"change `{name}`: the openspec CLI is not on PATH and OPENSPEC_CLI is"
+            f" not set; set OPENSPEC_CLI or run `openspec validate {name} --strict`"
+        )
     else:
         done = subprocess.run(
             [exe, "validate", name, "--strict"],

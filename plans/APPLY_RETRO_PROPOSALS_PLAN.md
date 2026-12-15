@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 1 | `apply-retro-proposals` | none | 1 | in progress |
 
-**Next step:** Stage 1 of change 1 (test worker).
+**Next step:** Stage 3 of change 1 (tasks 2.1 to 2.4).
 
 ## Why
 
@@ -73,3 +73,4 @@ Stage results:
 - 2026-12-14 Deviation, decided by the builder: the hidden PATH of the stage 1 tests also
   hid node, so the CLI shim could not start. The builder adds the folder of node to that
   PATH. The spec does not change.
+- 2026-12-14 Stage 2 landed (the builder). `python -m pytest tests/workflow/planner`: 40 passed.
