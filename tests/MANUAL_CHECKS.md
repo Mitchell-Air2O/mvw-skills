@@ -88,6 +88,18 @@ spec: workflow/planner / Planner reads the heading map after a compaction
 Check: Let the planner session compact. The planner runs `rg -n '^#{2,3} ' <plan>` and reads only the sections that the next step needs. It does not read the whole plan.
 
 
+spec: workflow/planner / Checked line quotes each value of a ported call
+Check: Ask the planner to plan a change that ports an old call. The `Checked:` line of the decision quotes each value that the old call passes, the identity and the path forms included.
+
+spec: workflow/planner / Checked line for a fixture covers each step of the test
+Check: Ask the planner to plan a decision about a test fixture. The `Checked:` line covers the setup, the action, the read of each assert and the teardown.
+
+spec: workflow/planner / Planner writes a scenario for a file that does not parse
+Check: Ask the planner to plan a command that reads a file you can edit. The delta holds a scenario in which the file does not parse, and the command prints an `error:` line and exits 1.
+
+spec: workflow/planner / Planner writes a scenario for each write rule
+Check: Ask the planner to plan a change whose `design.md` states a write rule, such as merge or skip. The delta holds a scenario for that rule.
+
 ## builder
 
 spec: workflow/builder / Builder moves the plan into the worktree
@@ -186,6 +198,9 @@ Check: Give a worker a brief that names design principles. You see the worker re
 spec: workflow/builder / Worker reads the testing skill
 Check: Start a worker on a stage. You see the worker read the `testing` skill before its first edit.
 
+spec: workflow/builder / Brief holds the project's command rows
+Check: Use a project whose values table has rows that name commands. Read a worker brief that the builder writes. It copies each of those rows as they stand.
+
 
 ## reviewer
 
@@ -230,6 +245,15 @@ Check: Approve a framework P#. The reviewer opens an issue with the label `propo
 
 spec: workflow/reviewer / Reviewer opens no issue for a declined proposal
 Check: Decline a framework P#. The reviewer opens no issue, and the plan records your answer.
+
+spec: workflow/reviewer / Proposal issue holds the context sections
+Check: Let the reviewer write the body of a proposal issue. It holds Situation, What happened, Why the current rule misses it, Proposal, Evidence and Cost of no change. The third section quotes the current text of the target file.
+
+spec: workflow/reviewer / Proposal issue names no project
+Check: Read the title and the body that the reviewer shows you for a proposal issue. They name no project and hold no private path and no code from the project. You see the full title and body before the reviewer opens the issue.
+
+spec: workflow/reviewer / Reviewer fixes the label and the title after it opens the issue
+Check: Let the reviewer open a proposal issue. You see `gh issue view <n> --json labels,title` run. If the label `proposal` is missing or the title differs, you see `gh issue edit` fix it.
 
 
 ## gopher
