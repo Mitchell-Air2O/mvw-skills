@@ -5,6 +5,7 @@ A session fixture builds one good plan with two changes, with the OpenSpec CLI.
 Each test copies it and changes one thing.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -286,11 +287,12 @@ def delta_of(repo_path, change):
     return change_file(repo_path, change, "specs", "net", "retry", "spec.md")
 
 
-def run_check(plan, cwd):
+def run_check(plan, cwd, env=None):
     """Run plan_check.py. Return (exit code, stdout, stderr)."""
     done = subprocess.run(
         [sys.executable, str(SCRIPT), str(plan)],
         cwd=cwd,
+        env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -305,6 +307,30 @@ def check(repo_path, tmp_path):
     """Run on the plan of a repository, from a folder outside the repository."""
     code, out, err = run_check(plan_of(repo_path), tmp_path)
     return code, out + "\n" + err
+
+
+def env_without_openspec(openspec_cli=None):
+    """An environment where shutil.which finds git but not the openspec CLI.
+
+    PATH holds only the folders of git and node. OPENSPEC_CLI is removed, then set to
+    openspec_cli when that is given. Skip the test if the CLI shares a folder with them.
+    """
+    git_exe = shutil.which("git")
+    if git_exe is None:
+        pytest.fail("fixture error: git is not on PATH")
+    env = dict(os.environ)
+    folders = [str(Path(git_exe).parent)]
+    # The CLI is a node script, so node stays on PATH.
+    node_exe = shutil.which("node")
+    if node_exe is not None:
+        folders.append(str(Path(node_exe).parent))
+    env["PATH"] = os.pathsep.join(folders)
+    env.pop("OPENSPEC_CLI", None)
+    if shutil.which("openspec", path=env["PATH"]) is not None:
+        pytest.skip("the openspec CLI shares a folder with git or node, so it cannot be hidden")
+    if openspec_cli is not None:
+        env["OPENSPEC_CLI"] = str(openspec_cli)
+    return env
 
 
 def build_main_and_worktree(tmp_path, template):
@@ -343,6 +369,36 @@ def build_main_and_worktree(tmp_path, template):
 def test_passes_a_good_plan(repo, tmp_path):
     code, out = check(repo, tmp_path)
     assert code == 0, out
+
+
+# spec: workflow/planner / Plan check finds the CLI through OPENSPEC_CLI
+def test_finds_the_cli_through_openspec_cli(repo, tmp_path):
+    env = env_without_openspec(openspec_bin())
+    code, out, err = run_check(plan_of(repo), tmp_path, env=env)
+    out = out + "\n" + err
+    assert code == 0, out
+    assert "0 failure(s)" in out, out
+
+
+# spec: workflow/planner / Plan check fails an OPENSPEC_CLI that names no file
+def test_fails_an_openspec_cli_that_names_no_file(repo, tmp_path):
+    missing = tmp_path / "no-such-dir" / "openspec-missing"
+    env = env_without_openspec(missing)
+    code, out, err = run_check(plan_of(repo), tmp_path, env=env)
+    out = out + "\n" + err
+    assert code == 1, out
+    assert "OPENSPEC_CLI names no file:" in out, out
+    assert str(missing) in out, out
+
+
+# spec: workflow/planner / Plan check names the manual command when it finds no CLI
+def test_names_the_manual_command_when_it_finds_no_cli(repo, tmp_path):
+    env = env_without_openspec()
+    code, out, err = run_check(plan_of(repo), tmp_path, env=env)
+    out = out + "\n" + err
+    assert code == 1, out
+    assert "OPENSPEC_CLI" in out, out
+    assert f"openspec validate {CHANGE_1} --strict" in out, out
 
 
 # spec: workflow/planner / Plan check counts an archived change as present

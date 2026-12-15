@@ -67,3 +67,9 @@ The commit body of the change names `Fixes #1`, `Fixes #2`, `Fixes #3` and `Fixe
 ## Sessions
 
 Sessions: planner session of 2026-12-14 (the session ID is not available to the planner); builder 22f22446-db4c-44b4-a170-fa7d035681a9.
+- 2026-12-14 Stage 1 landed (test worker, 68k tokens). The three tests failed by an assert.
+
+Stage results:
+- 2026-12-14 Deviation, decided by the builder: the hidden PATH of the stage 1 tests also
+  hid node, so the CLI shim could not start. The builder adds the folder of node to that
+  PATH. The spec does not change.

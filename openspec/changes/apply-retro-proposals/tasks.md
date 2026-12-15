@@ -1,6 +1,6 @@
 ## 1. plan_check finds the CLI through OPENSPEC_CLI
 
-- [ ] 1.1 Add an optional `env` argument to `run_check` and write the three tests of the CLI lookup (design.md Decision 2); verify: `python -m pytest tests/workflow/planner -k "openspec_cli or manual_command"` shows each new test fails
+- [x] 1.1 Add an optional `env` argument to `run_check` and write the three tests of the CLI lookup (design.md Decision 2); verify: `python -m pytest tests/workflow/planner -k "openspec_cli or manual_command"` shows each new test fails
 - [ ] 1.2 Find the CLI with `shutil.which`, then with `OPENSPEC_CLI`, and write the two failure lines (design.md Decision 1); verify: `python3 -m py_compile skills/planner/scripts/plan_check.py` and `python -m pytest tests/workflow/planner` pass
 
 ## 2. Skill rules from the retro
