@@ -217,7 +217,6 @@ answer for that scenario. When a change passes its review, the builder SHALL run
 - **THEN** the builder archives the change with "Sync now"
 - **AND** `openspec validate --specs --strict` passes before the commit
 
-
 ### Requirement: The builder moves the plan to the archive with the last branch
 
 Before the last branch of the plan merges, the builder SHALL write the final status block
@@ -272,7 +271,6 @@ that starts with "Stage ", because the digest of the retro finds the workers by 
 - **WHEN** the builder starts the worker of stage 4
 - **THEN** the call's description starts with "Stage 4: "
 - **AND** no gopher or reviewer call has a description that starts with "Stage "
-
 
 ### Requirement: The builder checks its version and its tools at start
 
@@ -465,3 +463,13 @@ that holds usage.
 
 - **WHEN** the agent transcript holds no request with usage
 - **THEN** `context_report.py` exits 1 and the error text names the transcript
+
+### Requirement: The brief copies the project's command rows
+
+Each worker brief SHALL copy, as they stand, the rows of the project's values table that
+name commands, such as the build, the Python rule and the test runner.
+
+#### Scenario: Brief holds the project's command rows
+
+- **WHEN** the project's values table has rows that name commands
+- **THEN** the builder copies each of those rows into each worker brief

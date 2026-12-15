@@ -9,4 +9,4 @@
 - [x] 2.2 Add P3 and P8 to section 8 and P5 and P6 to section 7 of `skills/planner/SKILL.md` (design.md Decision 3); verify: `rg -n "identity and the path forms|teardown|does not parse|write rule" skills/planner/SKILL.md` shows the four rules
 - [x] 2.3 Add the command rows item to the brief list of `skills/builder/SKILL.md` (design.md Decision 4); verify: `rg -n "values table that name commands" skills/builder/SKILL.md` shows the item in the step 3 list
 - [x] 2.4 Rewrite the framework P# rule of section 4 of `skills/reviewer/SKILL.md` (design.md Decision 5); verify: `rg -n "Situation|Cost of no change|gh issue view|names no project" skills/reviewer/SKILL.md` shows each part, and `rg -n -U "<project>/<change>/P#" skills` finds nothing
-- [ ] 2.5 Run the full check; verify: `python -m pytest`, `openspec validate --specs --strict` and `openspec validate apply-retro-proposals --strict` pass
+- [x] 2.5 Run the full check; verify: `python -m pytest`, `openspec validate --specs --strict` and `openspec validate apply-retro-proposals --strict` pass

@@ -1,12 +1,12 @@
 # Apply the retro proposals of issues #1 to #4
 
-**Status:** Approved for build: yes. Active: `apply-retro-proposals`.
+**Status:** Done. All changes merged by the merge procedure.
 
 | # | Change | Depends on | Group | Status |
 |---|---|---|---|---|
-| 1 | `apply-retro-proposals` | none | 1 | in progress |
+| 1 | `apply-retro-proposals` | none | 1 | merged |
 
-**Next step:** Stage 4 of change 1 (task 2.5), then the review.
+**Next step:** None. The plan is done.
 
 ## Why
 
@@ -75,3 +75,11 @@ Stage results:
   PATH. The spec does not change.
 - 2026-12-14 Stage 2 landed (the builder). `python -m pytest tests/workflow/planner`: 40 passed.
 - 2026-12-14 Stage 3 landed (Sonnet low, 79k tokens). The builder reworded one sentence of the issue rule and rewrapped it. `spec_coverage.py --change`: 13 scenarios, 0 with no proof.
+- 2026-12-14 Stage 4 landed (the builder): pytest 107 passed; py_compile clean; `openspec validate --specs --strict` 6 passed; the change is valid.
+
+Review 1 (2026-12-14, the builder against design.md Decisions 1 to 5 and the deltas): no V#, G# or R#.
+- F1: the old reviewer manual checks "Reviewer opens an issue for an approved proposal" and "Reviewer opens no issue for a declined proposal" do not name the approval of the full title and body. A new check covers it.
+
+Tests: 13 scenarios, 0 with no proof, 0 stray tags
+
+Archived: 2026-12-14, see the next commit.
