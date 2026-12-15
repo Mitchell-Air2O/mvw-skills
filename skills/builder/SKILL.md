@@ -200,6 +200,8 @@ For each stage:
    - the helpers to reuse or to add;
    - what done looks like;
    - the build to run;
+   - the rows of the project's values table that name commands (Build, Python, test
+     runner), copied as they stand;
    - for a stage that writes docs or rule files: the project's logic-flow rule, and the
      instruction to give in the report the code line behind each new claim of behavior;
    - for a stage that checks driver logic with a Python copy: for each case,

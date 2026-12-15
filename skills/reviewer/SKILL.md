@@ -194,13 +194,19 @@ Apply each P# pick by its target:
   per branch. A deferred one goes into the project's retro queue, under the heading of the
   plan, with its target file and the change. If the project has no retro queue, report
   the deferred P# to the owner.
-- A framework P#: show the owner the target file, the change text and the evidence. The
-  owner approves or declines it. For an approved P# only, open an issue:
-  `gh issue create --repo Mitchell-Air2O/mvw-skills --label proposal`. The title is
-  `<project>/<change>/P#: <one line>`. The body holds the target file, the change text and
-  the evidence. For a declined P#, open no issue. The plan records each framework P# with
-  the answer of the owner and the issue link, if there is one. No proposal reaches the
-  issue list without the approval of the owner.
+- A framework P#: the issue list of the framework is public, so write the issue for a
+  reader who never saw the session. The body has six sections: Situation, What happened,
+  Why the current rule misses it (quote the current text of the target file), Proposal
+  (the target file and the exact text), Evidence and Cost of no change. The issue names no
+  project in its title or its body, and holds no private path and no code from the
+  project. Public tool names and public API calls stay. The title is `<kind of
+  project>/P#: <one line>`. Show the owner the full title and body. The owner approves or
+  declines it, and the approval covers that text. For an approved P# only, open an issue:
+  `gh issue create --repo Mitchell-Air2O/mvw-skills --label proposal`. Then run `gh issue
+  view <n> --json labels,title`. If the label `proposal` is missing or the title differs,
+  fix it with `gh issue edit`. For a declined P#, open no issue. The plan records each
+  framework P# with the answer of the owner and the issue link, if there is one. No
+  proposal reaches the issue list without the approval of the owner.
 - A P# for the owner's global instructions: edit the file in place.
 
 ## In Claude Code

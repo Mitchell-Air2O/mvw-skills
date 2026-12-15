@@ -262,6 +262,11 @@ test guide names, with the same tag line as a test. A spec holds no reference to
 The `testing` skill gives the tag rule. In a tag, the placeholders are `<capability>` and
 `<Scenario name>`.
 
+For each command that reads a file the user can edit, write a scenario for a file that
+does not parse: the command prints an `error:` line and exits 1. A file that only the tool
+writes is out of scope. Write a scenario for each write rule that a `design.md` states
+(merge, skip, replace, delete none).
+
 ## 8. Rules for a decision
 
 Name a decision "Decision N" in full, never "D" with a number, because a review report
@@ -281,6 +286,10 @@ thread-safe) has a `Checked:` line or an `Assumption:` line. A plan line that sa
 - When a decision adds a term to a value that another function reads (a return value, a
   member, a state field), name each reader in the `Checked:` line, and say what the new
   term does to each reader.
+- When a decision ports an old call, the `Checked:` line quotes each value that the old
+  call passes, the identity and the path forms included.
+- When a decision is about a test fixture, the `Checked:` line covers each step that the
+  test needs: the setup, the action, the read of each assert and the teardown.
 - A decision that states a derived number (a fraction, a time, a count from other values)
   states how it was computed. Check it against the definitions in the other decisions.
 - A decision that states what a build check does cites the rule line that says so.

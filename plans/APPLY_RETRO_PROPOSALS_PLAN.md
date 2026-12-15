@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 1 | `apply-retro-proposals` | none | 1 | in progress |
 
-**Next step:** Stage 3 of change 1 (tasks 2.1 to 2.4).
+**Next step:** Stage 4 of change 1 (task 2.5), then the review.
 
 ## Why
 
@@ -74,3 +74,4 @@ Stage results:
   hid node, so the CLI shim could not start. The builder adds the folder of node to that
   PATH. The spec does not change.
 - 2026-12-14 Stage 2 landed (the builder). `python -m pytest tests/workflow/planner`: 40 passed.
+- 2026-12-14 Stage 3 landed (Sonnet low, 79k tokens). The builder reworded one sentence of the issue rule and rewrapped it. `spec_coverage.py --change`: 13 scenarios, 0 with no proof.
